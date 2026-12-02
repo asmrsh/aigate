@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: asmrsh/setup-asmr@v1
+        with:
+          sync: true
+      - name: Build pure assembly gateway
+        run: asmr build
+      - name: Verify behavior
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Check source and runtime boundary
+        run: |
+          asff check src
+          asff check --no-asm include
+          asff format --check src
+          asff format --check include
+          readelf -l build/aigate
+          test -z "$(readelf -l build/aigate | grep INTERP || true)"
+          test -z "$(readelf -d build/aigate | grep NEEDED || true)"

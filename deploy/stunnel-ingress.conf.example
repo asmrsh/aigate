@@ -1,0 +1,11 @@
+; Supply your own server certificate and private key before starting this proxy.
+; Keep aigate listening on 127.0.0.1:8080 behind it.
+foreground = yes
+client = no
+sslVersionMin = TLSv1.2
+
+[aigate-https]
+accept = 0.0.0.0:8443
+connect = 127.0.0.1:8080
+cert = /etc/aigate/tls/fullchain.pem
+key = /etc/aigate/tls/privkey.pem

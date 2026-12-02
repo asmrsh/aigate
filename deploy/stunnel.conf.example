@@ -1,0 +1,23 @@
+foreground = yes
+client = yes
+sslVersionMin = TLSv1.2
+CAfile = /etc/ssl/certs/ca-certificates.crt
+verifyChain = yes
+
+[openai]
+accept = 127.0.0.1:18081
+connect = api.openai.com:443
+checkHost = api.openai.com
+sni = api.openai.com
+
+[anthropic]
+accept = 127.0.0.1:18082
+connect = api.anthropic.com:443
+checkHost = api.anthropic.com
+sni = api.anthropic.com
+
+[gemini]
+accept = 127.0.0.1:18083
+connect = generativelanguage.googleapis.com:443
+checkHost = generativelanguage.googleapis.com
+sni = generativelanguage.googleapis.com

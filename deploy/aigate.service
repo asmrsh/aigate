@@ -1,0 +1,24 @@
+[Unit]
+Description=Pure assembly AI gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aigate
+Group=aigate
+WorkingDirectory=/var/lib/aigate
+EnvironmentFile=/etc/aigate/environment
+ExecStart=/usr/local/bin/aigate serve /etc/aigate/aigate.conf
+Restart=on-failure
+RestartSec=2
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/aigate
+
+[Install]
+WantedBy=multi-user.target

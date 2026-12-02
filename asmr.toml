@@ -1,0 +1,13 @@
+[package]
+name = "aigate"
+version = "0.1.0"
+kind = "bin"
+arch = ["x86_64"]
+os = ["linux"]
+abi = "sysv"
+assembler = "gas"
+description = "Pure assembly AI gateway: protocols, API keys and durable billing"
+license = "MIT"
+
+[dependencies]
+sha256 = "^0.2"

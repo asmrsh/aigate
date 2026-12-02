@@ -1,0 +1,14 @@
+.asmr/
+build/
+target/
+state/
+aigate.conf
+*.o
+*.so
+__pycache__/
+.env
+.env.*
+!.env.example
+*.log
+.ssmcp/
+/api.inc

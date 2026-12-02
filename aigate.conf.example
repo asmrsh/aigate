@@ -1,0 +1,25 @@
+# All addresses here are local TLS client proxy listeners.
+# State paths are relative to the process working directory.
+listen 127.0.0.1 8080
+state state
+workers 4
+timeout 60
+admin_env AIGATE_ADMIN_KEY
+
+# upstream NAME PROTOCOL IPv4 PORT HTTP_HOST CREDENTIAL_ENV BASE_PREFIX
+upstream openai openai 127.0.0.1 18081 api.openai.com OPENAI_API_KEY -
+upstream anthropic anthropic 127.0.0.1 18082 api.anthropic.com ANTHROPIC_API_KEY -
+upstream gemini gemini 127.0.0.1 18083 generativelanguage.googleapis.com GEMINI_API_KEY -
+default openai
+
+# Optional additional credential; duplicate secret values are ignored.
+# credential openai OPENAI_API_KEY_2
+
+# Prices are integer micro-USD per ONE MILLION tokens; flat fees are micro-USD.
+# Add your configured models and verified prices before sending billable work.
+# model ALIAS UPSTREAM REMOTE_MODEL INPUT OUTPUT CACHE_READ CACHE_WRITE FLAT
+# price UPSTREAM INPUT OUTPUT CACHE_READ CACHE_WRITE FLAT
+# A missing price is retained as pending accounting, never reported as zero cost.
+
+# Fallback is attempted only before any request byte was sent upstream.
+# fallback PRIMARY BACKUP
