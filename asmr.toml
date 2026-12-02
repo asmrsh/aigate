@@ -8,6 +8,7 @@ abi = "sysv"
 assembler = "gas"
 description = "Pure assembly AI gateway: protocols, API keys and durable billing"
 license = "MIT"
+repository = "https://github.com/asmrsh/aigate"
 
 [dependencies]
 sha256 = "^0.2"
