@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the real zero-libc assembly store through a temporary shared object.
 
-The production SHA-256 source remains an asmr dependency. This test uses an
-installed header when present, otherwise downloads the pinned upstream source
-into its disposable build directory. No crypto implementation is vendored.
+The test links the same ASMR-locked SHA-256 object as the production binary.
 """
 import ctypes
 import hashlib
@@ -16,10 +14,8 @@ import subprocess
 import tempfile
 import time
 import unittest
-import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-SHA256_REV = "d505b86d4a0e33eaf9f3df738c5500822fae2e19"
 I64 = ctypes.c_int64
 AC = I64 * 16
 KEY, INPUT, OUTPUT, CACHE_READ, CACHE_WRITE, REASONING = range(6)
@@ -87,20 +83,12 @@ class StoreTest(unittest.TestCase):
     def setUpClass(cls):
         cls.build = tempfile.TemporaryDirectory(prefix="aigate-store-build-")
         build = Path(cls.build.name)
-        dep = ROOT / ".asmr/include/sha256/sha256.inc"
-        if dep.exists():
-            include = ROOT / ".asmr/include"
-        else:
-            include = build / "include"
-            dep = include / "sha256/sha256.inc"
-            dep.parent.mkdir(parents=True)
-            url = f"https://raw.githubusercontent.com/asmrsh/sha256/{SHA256_REV}/include/sha256/sha256.inc"
-            with urllib.request.urlopen(url, timeout=30) as reply:
-                dep.write_bytes(reply.read())
+        subprocess.run(["asmr", "sync"], cwd=ROOT, check=True)
+        archive = ROOT / ".asmr/lib/libasmr-reuse.a"
         obj = build / "store.o"
         cls.libpath = build / "store.so"
-        subprocess.run(["as", "--fatal-warnings", "-I", str(ROOT / "include"), "-I", str(include), str(ROOT / "src/store.s"), "-o", str(obj)], check=True)
-        subprocess.run(["ld", "-shared", "-Bsymbolic", "--no-undefined", "-z", "noexecstack", "-o", str(cls.libpath), str(obj)], check=True)
+        subprocess.run(["as", "--fatal-warnings", "-I", str(ROOT / "include"), str(ROOT / "src/store.s"), "-o", str(obj)], check=True)
+        subprocess.run(["ld", "-shared", "-Bsymbolic", "--no-undefined", "-z", "noexecstack", "-o", str(cls.libpath), str(obj), str(archive)], check=True)
         dynamic = subprocess.check_output(["readelf", "-d", str(cls.libpath)], text=True)
         assert "(NEEDED)" not in dynamic, dynamic
         cls.lib = bind(cls.libpath)

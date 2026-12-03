@@ -6,7 +6,7 @@ HTTPS is an explicit deployment boundary. A separate TLS proxy handles certifica
 
 ## Build and run
 
-Requirements: Linux x86_64, GNU binutils, and [asmr](https://github.com/asmrsh/asmr). Python is used by the tests only.
+Requirements: Linux x86_64, GNU binutils, Python 3.11 or later, and [ASMR](https://github.com/asmrsh/asmr) 0.10 or later.
 
 ```sh
 asmr sync
@@ -172,7 +172,7 @@ This version has not been validated against paid production provider accounts or
 ## Source references
 
 - [asmr](https://github.com/asmrsh/asmr): assembly build/package tooling.
-- [asmrsh/sha256](https://github.com/asmrsh/sha256): the sole runtime source dependency, assembled into the binary.
+- [asmrsh/sha256](https://github.com/asmrsh/sha256) provides `sha256_hash`. ASMR 0.10 or later restores the linked object from `asmr.reuse.lock`.
 - [GoModel](https://github.com/ENTERPILOT/GoModel): functional reference; comparison uses the pinned revision recorded in the parity document.
 - [stunnel authentication](https://www.stunnel.org/auth.html): TLS chain and hostname verification in client mode.
 - [stunnel manual](https://www.stunnel.org/manual.html): deployment options and CA locations.

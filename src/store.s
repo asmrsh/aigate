@@ -2,8 +2,8 @@
 # Journal v1: fixed 256-byte records; SHA-256 covers the first 224 bytes.
 # Locking uses a fresh open file description per transaction, including after fork.
 .include "include/aigate.inc"
-.include "sha256/sha256.inc"
-.hidden sha256_hash, sha256_hex, sha256_compress, sha256_k
+.extern sha256_hash
+.hidden sha256_hash
 
 .equ ST_MAX, 256
 .equ K_SIZE, 352

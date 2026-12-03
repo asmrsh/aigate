@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end tests of the static assembly gateway, using local mock providers.
 
-No real model endpoint or paid API is contacted. The only optional network fetch
-is the pinned asmr SHA-256 source when the build dependency is not installed.
+The gateway links the ASMR-locked SHA-256 object and calls local mock providers.
 """
 import concurrent.futures
 import contextlib
@@ -18,7 +17,6 @@ import tempfile
 import threading
 import time
 import unittest
-import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 ADMIN = "local-admin-test-secret-with-at-least-32-bytes"
@@ -197,21 +195,15 @@ class GatewayTests(unittest.TestCase):
     def setUpClass(cls):
         cls.build = tempfile.TemporaryDirectory(prefix="aigate-e2e-build-")
         build = Path(cls.build.name)
-        includes = ROOT / ".asmr/include"
-        if not (includes / "sha256/sha256.inc").exists():
-            includes = build / "include"
-            dependency = includes / "sha256/sha256.inc"
-            dependency.parent.mkdir(parents=True)
-            url = "https://raw.githubusercontent.com/asmrsh/sha256/d505b86d4a0e33eaf9f3df738c5500822fae2e19/include/sha256/sha256.inc"
-            with urllib.request.urlopen(url, timeout=30) as reply:
-                dependency.write_bytes(reply.read())
+        subprocess.run(["asmr", "sync"], cwd=ROOT, check=True)
+        archive = ROOT / ".asmr/lib/libasmr-reuse.a"
         objects = []
         for source in sorted((ROOT / "src").glob("*.s")):
             obj = build / (source.stem + ".o")
-            subprocess.run(["as", "--fatal-warnings", "-I", str(ROOT / "include"), "-I", str(includes), "-o", str(obj), str(source)], check=True)
+            subprocess.run(["as", "--fatal-warnings", "-I", str(ROOT / "include"), "-o", str(obj), str(source)], check=True)
             objects.append(str(obj))
         cls.binary = build / "aigate"
-        subprocess.run(["ld", "-nostdlib", "-static", "-z", "noexecstack", "--no-undefined", "-o", str(cls.binary), *objects], check=True)
+        subprocess.run(["ld", "-nostdlib", "-static", "-z", "noexecstack", "--no-undefined", "-o", str(cls.binary), *objects, str(archive)], check=True)
         headers = subprocess.check_output(["readelf", "-l", str(cls.binary)], text=True)
         assert "INTERP" not in headers, headers
         cls.providers = {name: Provider(proto) for name, proto in [("open", "openai"), ("ant", "anthropic"), ("backup", "openai"), ("gem", "gemini")]}
