@@ -49,6 +49,7 @@ class StreamUsage(unittest.TestCase):
         for source in (ROOT / 'src/json.s', ROOT / 'src/stream_usage.s', probe):
             obj = directory / (source.stem + '.o')
             subprocess.run(['as', '--fatal-warnings', '-I', str(ROOT / 'include'),
+                            '-I', str(ROOT / '.asmr/include'),
                             '-o', str(obj), str(source)], check=True)
             objects.append(str(obj))
         cls.library = directory / 'stream_usage.so'

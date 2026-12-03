@@ -87,7 +87,8 @@ class StoreTest(unittest.TestCase):
         archive = ROOT / ".asmr/lib/libasmr-reuse.a"
         obj = build / "store.o"
         cls.libpath = build / "store.so"
-        subprocess.run(["as", "--fatal-warnings", "-I", str(ROOT / "include"), str(ROOT / "src/store.s"), "-o", str(obj)], check=True)
+        subprocess.run(["as", "--fatal-warnings", "-I", str(ROOT / "include"),
+                            "-I", str(ROOT / ".asmr/include"), str(ROOT / "src/store.s"), "-o", str(obj)], check=True)
         subprocess.run(["ld", "-shared", "-Bsymbolic", "--no-undefined", "-z", "noexecstack", "-o", str(cls.libpath), str(obj), str(archive)], check=True)
         dynamic = subprocess.check_output(["readelf", "-d", str(cls.libpath)], text=True)
         assert "(NEEDED)" not in dynamic, dynamic

@@ -1,3 +1,4 @@
+.include "gas-macros/branch.inc"
 .include "include/config.inc"
 .section .text
 .globl config_load
@@ -95,12 +96,7 @@ config_line:
     je .Ltok_done
     cmpb $35, %al
     je .Ltok_done
-    cmpb $32, %al
-    je .Ltok_skip
-    cmpb $9, %al
-    je .Ltok_skip
-    cmpb $13, %al
-    je .Ltok_skip
+    gas_je_any b, %al, .Ltok_skip, $32, $9, $13
     cmpq $12, %r12
     jae .Lline_bad
     movq %rdi, (%r13,%r12,8)
@@ -109,12 +105,7 @@ config_line:
     movzbl (%rdi), %eax
     testb %al, %al
     je .Ltok_done
-    cmpb $32, %al
-    je .Ltok_null
-    cmpb $9, %al
-    je .Ltok_null
-    cmpb $13, %al
-    je .Ltok_null
+    gas_je_any b, %al, .Ltok_null, $32, $9, $13
     cmpb $33, %al
     jb .Lline_bad
     cmpb $126, %al

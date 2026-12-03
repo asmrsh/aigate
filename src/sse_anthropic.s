@@ -1,3 +1,4 @@
+.include "gas-macros/branch.inc"
 .include "include/aigate.inc"
 
 # Stateful Anthropic Messages SSE -> OpenAI Chat Completion chunks.
@@ -474,10 +475,7 @@ sse_ant_event:
     SA_GET %r12,.Lsa_sequence,13
     movq %rax, %rdi
     call sa_kind
-    cmpq $-1, %rax
-    je .Lsa_delta_reason
-    cmpq $J_NULL, %rax
-    je .Lsa_delta_reason
+    gas_je_any q, %rax, .Lsa_delta_reason, $-1, $J_NULL
     cmpq $J_STRING, %rax
     jne .Lsa_invalid
 .Lsa_delta_reason:
@@ -485,10 +483,7 @@ sse_ant_event:
     movq %rax, %r13
     movq %rax, %rdi
     call sa_kind
-    cmpq $-1, %rax
-    je .Lsa_delta_usage
-    cmpq $J_NULL, %rax
-    je .Lsa_delta_usage
+    gas_je_any q, %rax, .Lsa_delta_usage, $-1, $J_NULL
     cmpq $0, sa_finish(%rip)
     jne .Lsa_invalid
     SA_EQ %r13,.Lsa_end_turn,8

@@ -17,7 +17,8 @@ class ProtocolTests(unittest.TestCase):
         objects = []
         for source in [ROOT / "src/json.s", ROOT / "src/protocol.s", ROOT / "tests/protocol_driver.s"]:
             obj = build / (source.stem + ".o")
-            subprocess.run(["as", "--fatal-warnings", "-I", str(ROOT / "include"), "-o", str(obj), str(source)], check=True)
+            subprocess.run(["as", "--fatal-warnings", "-I", str(ROOT / "include"),
+                            "-I", str(ROOT / ".asmr/include"), "-o", str(obj), str(source)], check=True)
             objects.append(str(obj))
         cls.binary = build / "protocol-test"
         subprocess.run(["ld", "-z", "noexecstack", "-o", str(cls.binary), *objects], check=True)

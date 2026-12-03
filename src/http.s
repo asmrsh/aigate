@@ -1,3 +1,4 @@
+.include "gas-macros/branch.inc"
 .include "include/aigate.inc"
 .include "include/http.inc"
 .include "include/config.inc"
@@ -1043,10 +1044,7 @@ h_nominated:
     movzbl (%rsi), %eax
     testb %al, %al
     jz .Hnominated_no
-    cmpb $44, %al
-    je .Hnom_skip
-    cmpb $32, %al
-    je .Hnom_skip
+    gas_je_any b, %al, .Hnom_skip, $44, $32
     cmpb $9, %al
     jne .Hnom_start
 .Hnom_skip:
@@ -2340,10 +2338,7 @@ http_proxy:
     movzbl 17(%rdi), %eax
     testb %al, %al
     jz .Hresponse_media_sse
-    cmpb $59, %al
-    je .Hresponse_media_sse
-    cmpb $32, %al
-    je .Hresponse_media_sse
+    gas_je_any b, %al, .Hresponse_media_sse, $59, $32
     cmpb $9, %al
     jne .Hresponse_media_done
 .Hresponse_media_sse:
@@ -2401,10 +2396,7 @@ http_proxy:
     call a_equal
     testl %eax, %eax
     jnz .Hresponse_complete
-    cmpl $204, %ebp
-    je .Hresponse_complete
-    cmpl $304, %ebp
-    je .Hresponse_complete
+    gas_je_any l, %ebp, .Hresponse_complete, $204, $304
     cmpq $0, h_te(%rip)
     jne .Hresponse_chunked
     movq h_cl(%rip), %rax

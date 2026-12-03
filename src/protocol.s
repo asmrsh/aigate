@@ -1,3 +1,4 @@
+.include "gas-macros/branch.inc"
 .include "include/aigate.inc"
 
 # The dispatcher serializes calls within a process. Buffers belong to that
@@ -857,10 +858,7 @@ p_content_inner:
     movq %rsi, %rbp
     xorq %r14, %r14
     call p_kind
-    cmpq $J_NULL, %rax
-    je .Lcontent_done
-    cmpq $-1, %rax
-    je .Lcontent_done
+    gas_je_any q, %rax, .Lcontent_done, $J_NULL, $-1
     cmpq $J_STRING, %rax
     je .Lcontent_string
     cmpq $J_ARRAY, %rax
@@ -2852,10 +2850,7 @@ p_chat_res_request:
     movq %rax, %rbx
     movq %rax, %rdi
     call p_kind
-    cmpq $J_NULL, %rax
-    je .Lcrr_calls
-    cmpq $-1, %rax
-    je .Lcrr_calls
+    gas_je_any q, %rax, .Lcrr_calls, $J_NULL, $-1
     testq %r14, %r14
     jz .Lcrr_message_open
     OUT ","
@@ -2982,10 +2977,7 @@ p_chat_gem_request:
     movq %rax, %rbx
     movq %rax, %rdi
     call p_kind
-    cmpq $J_NULL, %rax
-    je .Lcgr_invalid
-    cmpq $-1, %rax
-    je .Lcgr_invalid
+    gas_je_any q, %rax, .Lcgr_invalid, $J_NULL, $-1
     cmpq $J_ARRAY, %rax
     jne .Lcgr_system_nonempty
     movq %rbx, %rdi
@@ -3229,10 +3221,7 @@ p_chat_res_response:
     movq %rax, %rbx
     movq %rax, %rdi
     call p_kind
-    cmpq $J_NULL, %rax
-    je .Lcrrs_calls
-    cmpq $-1, %rax
-    je .Lcrrs_calls
+    gas_je_any q, %rax, .Lcrrs_calls, $J_NULL, $-1
     OUT "{\"type\":\"message\",\"id\":"
     GET $0,.Lk_id,2
     movq %rax, %rdi

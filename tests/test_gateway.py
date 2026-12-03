@@ -200,7 +200,8 @@ class GatewayTests(unittest.TestCase):
         objects = []
         for source in sorted((ROOT / "src").glob("*.s")):
             obj = build / (source.stem + ".o")
-            subprocess.run(["as", "--fatal-warnings", "-I", str(ROOT / "include"), "-o", str(obj), str(source)], check=True)
+            subprocess.run(["as", "--fatal-warnings", "-I", str(ROOT / "include"),
+                            "-I", str(ROOT / ".asmr/include"), "-o", str(obj), str(source)], check=True)
             objects.append(str(obj))
         cls.binary = build / "aigate"
         subprocess.run(["ld", "-nostdlib", "-static", "-z", "noexecstack", "--no-undefined", "-o", str(cls.binary), *objects, str(archive)], check=True)

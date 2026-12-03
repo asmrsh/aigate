@@ -1,21 +1,9 @@
 .ifndef AIGATE_CONFIG_INC
 .equ AIGATE_CONFIG_INC, 1
-.equ UP_SIZE, 512
-.equ UP_NAME, 0
-.equ UP_PROTO, 32
-.equ UP_ADDR, 40
-.equ UP_HOST, 56
-.equ UP_ENV, 184
-.equ UP_KEY, 248
-.equ UP_PREFIX, 256
-.equ UP_FALLBACK, 384
-.equ UP_RATES, 400
-.equ UP_PRICE_KNOWN, 440
-.equ MD_SIZE, 256
-.equ MD_NAME, 0
-.equ MD_UP, 64
-.equ MD_REMOTE, 72
-.equ MD_RATES, 136
+.include "gas-macros/equ.inc"
+gas_equ UP_, "SIZE, 512", "NAME, 0", "PROTO, 32", "ADDR, 40", "HOST, 56", "ENV, 184", "KEY, 248"
+gas_equ UP_, "PREFIX, 256", "FALLBACK, 384", "RATES, 400", "PRICE_KNOWN, 440"
+gas_equ MD_, "SIZE, 256", "NAME, 0", "UP, 64", "REMOTE, 72", "RATES, 136"
 .equ MAX_UPSTREAMS, 32
 .equ MAX_MODELS, 128
 .endif

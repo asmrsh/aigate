@@ -90,6 +90,7 @@ class HttpAssembly(unittest.TestCase):
         for source in [ROOT / 'src' / (n + '.s') for n in ('http', 'util', 'json', 'protocol', 'protocol_sse', 'sse_anthropic')] + [stub]:
             obj = directory / (source.stem + '.o')
             subprocess.run(['as', '--fatal-warnings', '-I', str(ROOT / 'include'),
+                            '-I', str(ROOT / '.asmr/include'),
                             '-o', str(obj), str(source)], check=True)
             objects.append(str(obj))
         library = directory / 'http.so'

@@ -9,3 +9,6 @@ assembler = "gas"
 description = "Pure assembly AI gateway: protocols, API keys and durable billing"
 license = "MIT"
 repository = "https://github.com/asmrsh/aigate"
+
+[dependencies]
+gas-macros = "^0.1.6"

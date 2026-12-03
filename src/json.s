@@ -1,3 +1,4 @@
+.include "gas-macros/branch.inc"
 .include "include/aigate.inc"
 
 .section .text
@@ -70,12 +71,7 @@ j_skip_ws:
     cmpq %r13, %rdx
     jae .Lskip_ws_done
     movzbl (%r12,%rdx), %eax
-    cmpb $32, %al
-    je .Lskip_ws_advance
-    cmpb $9, %al
-    je .Lskip_ws_advance
-    cmpb $10, %al
-    je .Lskip_ws_advance
+    gas_je_any b, %al, .Lskip_ws_advance, $32, $9, $10
     cmpb $13, %al
     jne .Lskip_ws_done
 .Lskip_ws_advance:
@@ -385,12 +381,7 @@ j_decode_unit:
     cmpq %rsi, %rdx
     ja .Lunit_bad
     movzbl 1(%rdi), %eax
-    cmpb $34, %al
-    je .Lunit_simple
-    cmpb $92, %al
-    je .Lunit_simple
-    cmpb $47, %al
-    je .Lunit_simple
+    gas_je_any b, %al, .Lunit_simple, $34, $92, $47
     cmpb $98, %al
     je .Lunit_backspace
     cmpb $102, %al
@@ -914,10 +905,7 @@ json_escape:
     testq %rax, %rax
     js .Lescape_bad
     movq %rdx, %r12
-    cmpl $34, %eax
-    je .Lescape_slash
-    cmpl $92, %eax
-    je .Lescape_slash
+    gas_je_any l, %eax, .Lescape_slash, $34, $92
     cmpl $32, %eax
     jb .Lescape_control
     movl %eax, %edi

@@ -1,6 +1,8 @@
 # Persistent API keys and integer billing; Linux x86_64, SysV ABI, zero libc.
 # Journal v1: fixed 256-byte records; SHA-256 covers the first 224 bytes.
 # Locking uses a fresh open file description per transaction, including after fork.
+.include "gas-macros/branch.inc"
+.include "gas-macros/equ.inc"
 .include "include/aigate.inc"
 .extern sha256_hash
 .hidden sha256_hash
@@ -9,38 +11,13 @@
 .equ K_SIZE, 352
 .equ K_ID, 0
 .equ K_ACTIVE, 8                 # bit 0 active, bit 1 native passthrough
-.equ K_BAL, 16
-.equ K_RPM, 24
-.equ K_EXP, 32
-.equ K_WIN, 40
-.equ K_COUNT, 48
-.equ K_REQUESTS, 56
-.equ K_CHARGED, 64
-.equ K_PENDING, 72
-.equ K_INPUT, 80
-.equ K_OUTPUT, 88
-.equ K_READ, 96
-.equ K_WRITE, 104
-.equ K_HASH, 112
+gas_equ K_, "BAL, 16", "RPM, 24", "EXP, 32", "WIN, 40", "COUNT, 48", "REQUESTS, 56", "CHARGED, 64"
+gas_equ K_, "PENDING, 72", "INPUT, 80", "OUTPUT, 88", "READ, 96", "WRITE, 104", "HASH, 112"
 .equ K_NAME, 144
 .equ K_MODELS, 192              # up to 159 CSV bytes plus NUL
-.equ R_TYPE, 8
-.equ R_SEQ, 16
-.equ R_KEY, 24
-.equ R_TIME, 32
-.equ R_AMOUNT, 40
-.equ R_FLAGS, 48
-.equ R_REQ, 56
-.equ R_DATA, 64
-.equ R_CREATE, 1
-.equ R_REVOKE, 2
-.equ R_CREDIT, 3
-.equ R_AUTH, 4
-.equ R_PENDING, 5
-.equ R_CHARGE, 6
-.equ R_PERMISSIONS, 7
-.equ R_INTENT, 8
-.equ R_MODELS, 9
+gas_equ R_, "TYPE, 8", "SEQ, 16", "KEY, 24", "TIME, 32", "AMOUNT, 40", "FLAGS, 48", "REQ, 56"
+gas_equ R_, "DATA, 64", "CREATE, 1", "REVOKE, 2", "CREDIT, 3", "AUTH, 4", "PENDING, 5", "CHARGE, 6"
+gas_enum R_, 7, PERMISSIONS, INTENT, MODELS
 .equ ST_MAGIC, 0x314c4e4a45544741
 
 .section .rodata
@@ -288,10 +265,7 @@ st_begin:
 # This is derived state: no journal format change and no separate log file.
 st_remember_billing:
     movq st_record+R_TYPE(%rip), %rax
-    cmpq $R_PENDING, %rax
-    je .Lrb_keep
-    cmpq $R_CHARGE, %rax
-    je .Lrb_keep
+    gas_je_any q, %rax, .Lrb_keep, $R_PENDING, $R_CHARGE
     cmpq $R_INTENT, %rax
     jne .Lrb_done
 .Lrb_keep:

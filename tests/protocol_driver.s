@@ -1,3 +1,4 @@
+.include "gas-macros/branch.inc"
 .include "aigate.inc"
 .section .bss
 .balign 16
@@ -63,10 +64,7 @@ _start:
     movq %rax, selected_account(%rip)
     cmpq $0, %r13
     je .Lusage
-    cmpq $3, %r13
-    je .Lsequence
-    cmpq $5, %r13
-    je .Lsequence
+    gas_je_any q, %r13, .Lsequence, $3, $5
     leaq input(%rip), %rdi
     movq %r12, %rsi
     movq %r14, %rdx

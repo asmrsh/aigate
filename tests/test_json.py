@@ -34,6 +34,7 @@ class AssemblyJson(unittest.TestCase):
         obj = Path(cls.temp.name) / "json.o"
         so = Path(cls.temp.name) / "json.so"
         subprocess.run(["as", "--fatal-warnings", "-I", str(ROOT / "include"),
+                            "-I", str(ROOT / ".asmr/include"),
                         "-o", str(obj), str(ROOT / "src/json.s")], check=True)
         subprocess.run(["ld", "-shared", "-o", str(so), str(obj)], check=True)
         cls.lib = ctypes.CDLL(str(so))

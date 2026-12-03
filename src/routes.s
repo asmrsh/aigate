@@ -1,3 +1,4 @@
+.include "gas-macros/branch.inc"
 .include "include/aigate.inc"
 .include "include/config.inc"
 .include "include/http.inc"
@@ -760,10 +761,7 @@ gateway_handle:
     je .Lroute_notfound
     cmpq $-13, %rax
     je .Lroute_forbidden
-    cmpq $-22, %rax
-    je .Lroute_badrequest
-    cmpq $-75, %rax
-    je .Lroute_badrequest
+    gas_je_any q, %rax, .Lroute_badrequest, $-22, $-75
     cmpq $-17, %rax
     je .Lroute_conflict
     jmp .Lroute_storage
@@ -924,10 +922,7 @@ route_parse_gemini_path:
     cmpb $122, %al
     jbe .Lgemparse_copy
 .Lgemparse_punct:
-    cmpb $45, %al
-    je .Lgemparse_copy
-    cmpb $46, %al
-    je .Lgemparse_copy
+    gas_je_any b, %al, .Lgemparse_copy, $45, $46
     cmpb $95, %al
     jne .Lgemparse_bad
 .Lgemparse_copy:
@@ -1387,10 +1382,7 @@ route_gemini_path:
     cmpb $122, %al
     jbe .Lgemini_next
 .Lgemini_punct:
-    cmpb $45, %al
-    je .Lgemini_next
-    cmpb $46, %al
-    je .Lgemini_next
+    gas_je_any b, %al, .Lgemini_next, $45, $46
     cmpb $95, %al
     jne .Lgemini_bad
 .Lgemini_next:
