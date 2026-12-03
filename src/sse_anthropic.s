@@ -12,7 +12,6 @@ sa_arguments: .skip 4194304
 sa_blocks: .skip 4096
 sa_id: .skip 1048576
 sa_model: .skip 1048576
-sa_enum: .skip 256
 sa_account: .skip AC_SIZE
 sa_body: .quad 0
 sa_length: .quad 0
@@ -620,27 +619,8 @@ sa_usage:
 
 .type sa_emit,@function
 sa_emit:
-    cmpq $0, sa_error(%rip)
-    jne .Lsa_emit_return_error
-    movq sa_written(%rip), %rax
-    movq sa_capacity(%rip), %rdx
-    subq %rax, %rdx
-    cmpq %rsi, %rdx
-    jb .Lsa_emit_full
-    movq %rdi, %r10
-    movq sa_out(%rip), %rdi
-    addq %rax, %rdi
-    addq %rsi, sa_written(%rip)
-    movq %rsi, %rcx
-    movq %r10, %rsi
-    rep movsb
-    xorq %rax, %rax
-    ret
-.Lsa_emit_full:
-    movq $-28, sa_error(%rip)
-.Lsa_emit_return_error:
-    movq sa_error(%rip), %rax
-    ret
+    leaq sa_out(%rip), %rdx
+    jmp json_emit
 .size sa_emit,.-sa_emit
 
 .type sa_find,@function
@@ -675,102 +655,17 @@ sa_next:
 
 .type sa_equals,@function
 sa_equals:
-    pushq %rbx
-    pushq %r12
-    subq $8, %rsp
-    movq %rsi, %rbx
-    movq %rdx, %r12
-    testq %rdi, %rdi
-    js .Lsa_eq_no
-    shlq $5, %rdi
-    leaq sa_tokens(%rip), %rsi
-    addq %rdi, %rsi
-    movq sa_body(%rip), %rdi
-    leaq sa_enum(%rip), %rdx
-    movq $256, %rcx
-    call json_string
-    cmpq %r12, %rax
-    jne .Lsa_eq_no
-    leaq sa_enum(%rip), %rdi
-    movq %rbx, %rsi
-    movq %r12, %rcx
-    repe cmpsb
-    jne .Lsa_eq_no
-    movq $1, %rax
-    jmp .Lsa_eq_done
-.Lsa_eq_no:
-    xorq %rax, %rax
-.Lsa_eq_done:
-    addq $8, %rsp
-    popq %r12
-    popq %rbx
-    ret
+    movq sa_body(%rip), %rcx
+    leaq sa_tokens(%rip), %r8
+    jmp json_string_equals
 .size sa_equals,.-sa_equals
 
 # Reject unrecognized or duplicate direct members before remapping an object.
 .type sa_check,@function
 sa_check:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    subq $8, %rsp
-    movq %rdi, 0(%rsp)
-    movq %rsi, %r13
-    movq %rdi, %rbx
-    testq %rdi, %rdi
-    js .Lsa_keys_bad
-    shlq $5, %rdi
-    leaq sa_tokens(%rip), %r12
-    cmpq $J_OBJECT, JT_KIND(%r12,%rdi)
-    jne .Lsa_keys_bad
-    movq JT_NEXT(%r12,%rdi), %r14
-    incq %rbx
-.Lsa_keys_next:
-    cmpq %r14, %rbx
-    jae .Lsa_keys_ok
-    movq %r13, %rsi
-.Lsa_keys_scan:
-    cmpb $0, (%rsi)
-    je .Lsa_keys_bad
-    xorq %rdx, %rdx
-.Lsa_keys_len:
-    cmpb $0, (%rsi,%rdx)
-    je .Lsa_keys_compare
-    incq %rdx
-    jmp .Lsa_keys_len
-.Lsa_keys_compare:
-    pushq %rsi
-    pushq %rdx
-    movq %rbx, %rdi
-    call sa_equals
-    popq %rdx
-    popq %rsi
-    testq %rax, %rax
-    jnz .Lsa_keys_match
-    leaq 1(%rsi,%rdx), %rsi
-    jmp .Lsa_keys_scan
-.Lsa_keys_match:
-    movq 0(%rsp), %rdi
-    call sa_find
-    leaq 1(%rbx), %rdx
-    cmpq %rdx, %rax
-    jne .Lsa_keys_bad
-    shlq $5, %rdx
-    movq JT_NEXT(%r12,%rdx), %rbx
-    jmp .Lsa_keys_next
-.Lsa_keys_ok:
-    xorq %rax, %rax
-    jmp .Lsa_keys_done
-.Lsa_keys_bad:
-    movq $-95, %rax
-.Lsa_keys_done:
-    addq $8, %rsp
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    ret
+    movq sa_body(%rip), %rdx
+    leaq sa_tokens(%rip), %rcx
+    jmp json_check_keys
 .size sa_check,.-sa_check
 
 .type sa_index,@function

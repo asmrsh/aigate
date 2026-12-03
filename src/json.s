@@ -1003,4 +1003,146 @@ json_escape:
     ret
 .size json_escape, .-json_escape
 
+# Bounded output buffer: destination, capacity, written count, sticky error.
+# rdi=source, rsi=length, rdx=buffer -> rax=0 or a negative error.
+.globl json_emit
+.type json_emit,@function
+json_emit:
+    movq 24(%rdx), %rax
+    testq %rax, %rax
+    jnz .Lemit_done
+    movq 16(%rdx), %rax
+    movq 8(%rdx), %rcx
+    subq %rax, %rcx
+    jc .Lemit_full
+    cmpq %rcx, %rsi
+    ja .Lemit_full
+    movq %rsi, %rcx
+    movq %rdi, %rsi
+    movq (%rdx), %rdi
+    addq %rax, %rdi
+    addq %rcx, 16(%rdx)
+    rep movsb
+    xorl %eax, %eax
+.Lemit_done:
+    ret
+.Lemit_full:
+    movq $-28, %rax
+    movq %rax, 24(%rdx)
+    ret
+.size json_emit,.-json_emit
+
+# Compare a decoded token to bytes. rdi=index, rsi=expected, rdx=expected length,
+# rcx=JSON text, r8=tokens -> rax=0/1.
+.globl json_string_equals
+.type json_string_equals,@function
+json_string_equals:
+    pushq %rbx
+    pushq %r12
+    subq $264, %rsp
+    movq %rsi, %rbx
+    movq %rdx, %r12
+    testq %rdi, %rdi
+    js .Lstring_equals_no
+    shlq $5, %rdi
+    leaq (%r8,%rdi), %rsi
+    movq %rcx, %rdi
+    movq %rsp, %rdx
+    movl $256, %ecx
+    call json_string
+    cmpq %r12, %rax
+    jne .Lstring_equals_no
+    movq %rsp, %rdi
+    movq %rbx, %rsi
+    movq %r12, %rcx
+    repe cmpsb
+    sete %al
+    movzbl %al, %eax
+    jmp .Lstring_equals_done
+.Lstring_equals_no:
+    xorl %eax, %eax
+.Lstring_equals_done:
+    addq $264, %rsp
+    popq %r12
+    popq %rbx
+    ret
+.size json_string_equals,.-json_string_equals
+
+# Check an object's direct keys against a NUL-separated, double-NUL-terminated list.
+# rdi=object index, rsi=allowed keys, rdx=JSON text, rcx=tokens -> rax=0/-95.
+.globl json_check_keys
+.type json_check_keys,@function
+json_check_keys:
+    pushq %rbp
+    pushq %rbx
+    pushq %r12
+    pushq %r13
+    pushq %r14
+    subq $16, %rsp
+    movq %rdi, 0(%rsp)
+    movq %rdi, %rbx
+    movq %rsi, %r13
+    movq %rdx, %rbp
+    movq %rcx, %r12
+    testq %rdi, %rdi
+    js .Lkeys_bad
+    shlq $5, %rdi
+    cmpq $J_OBJECT, JT_KIND(%r12,%rdi)
+    jne .Lkeys_bad
+    movq JT_NEXT(%r12,%rdi), %r14
+    incq %rbx
+.Lkeys_next:
+    cmpq %r14, %rbx
+    jae .Lkeys_ok
+    movq %r13, %rsi
+.Lkeys_scan:
+    cmpb $0, (%rsi)
+    je .Lkeys_bad
+    xorl %edx, %edx
+.Lkeys_len:
+    cmpb $0, (%rsi,%rdx)
+    je .Lkeys_compare
+    incq %rdx
+    jmp .Lkeys_len
+.Lkeys_compare:
+    pushq %rsi
+    pushq %rdx
+    movq %rbx, %rdi
+    movq %rbp, %rcx
+    movq %r12, %r8
+    call json_string_equals
+    popq %rdx
+    popq %rsi
+    testq %rax, %rax
+    jnz .Lkeys_match
+    leaq 1(%rsi,%rdx), %rsi
+    jmp .Lkeys_scan
+.Lkeys_match:
+    movq %rdx, %r8
+    movq %rsi, %rcx
+    movq 0(%rsp), %rdx
+    movq %r12, %rsi
+    movq %rbp, %rdi
+    call json_find
+    leaq 1(%rbx), %rdx
+    cmpq %rdx, %rax
+    jne .Lkeys_bad
+    shlq $5, %rdx
+    movq JT_NEXT(%r12,%rdx), %rbx
+    jmp .Lkeys_next
+.Lkeys_ok:
+    xorl %eax, %eax
+    jmp .Lkeys_done
+.Lkeys_bad:
+    movq $-95, %rax
+.Lkeys_done:
+    addq $16, %rsp
+    popq %r14
+    popq %r13
+    popq %r12
+    popq %rbx
+    popq %rbp
+    ret
+.size json_check_keys,.-json_check_keys
+
 .section .note.GNU-stack,"",@progbits

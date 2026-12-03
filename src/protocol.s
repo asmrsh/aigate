@@ -513,28 +513,8 @@ usage_extract:
 # Append bytes, respecting capacity even after an earlier error.
 .type p_emit,@function
 p_emit:
-    cmpq $0, p_error(%rip)
-    jne .Lemit_error
-    movq p_written(%rip), %rax
-    movq p_capacity(%rip), %rdx
-    subq %rax, %rdx
-    jc .Lemit_full
-    cmpq %rdx, %rsi
-    ja .Lemit_full
-    movq %rsi, %rcx
-    movq %rdi, %rsi
-    movq p_out(%rip), %rdi
-    addq %rax, %rdi
-    addq %rcx, %rax
-    movq %rax, p_written(%rip)
-    rep movsb
-    xorq %rax, %rax
-    ret
-.Lemit_full:
-    movq $-28, p_error(%rip)
-.Lemit_error:
-    movq p_error(%rip), %rax
-    ret
+    leaq p_out(%rip), %rdx
+    jmp json_emit
 .size p_emit,.-p_emit
 
 .type p_raw,@function
@@ -558,103 +538,17 @@ p_raw:
 # Compare decoded string token to bytes. Non-string and oversized strings differ.
 .type p_equals,@function
 p_equals:
-    pushq %rbx
-    pushq %r12
-    subq $8, %rsp
-    movq %rsi, %rbx
-    movq %rdx, %r12
-    testq %rdi, %rdi
-    js .Lequals_no
-    shlq $5, %rdi
-    leaq p_tokens(%rip), %rsi
-    addq %rdi, %rsi
-    movq p_body(%rip), %rdi
-    leaq p_enum(%rip), %rdx
-    movq $256, %rcx
-    call json_string
-    cmpq %r12, %rax
-    jne .Lequals_no
-    leaq p_enum(%rip), %rdi
-    movq %rbx, %rsi
-    movq %r12, %rcx
-    repe cmpsb
-    jne .Lequals_no
-    movq $1, %rax
-    jmp .Lequals_done
-.Lequals_no:
-    xorq %rax, %rax
-.Lequals_done:
-    addq $8, %rsp
-    popq %r12
-    popq %rbx
-    ret
+    movq p_body(%rip), %rcx
+    leaq p_tokens(%rip), %r8
+    jmp json_string_equals
 .size p_equals,.-p_equals
 
 # Object's allowed key list is NUL-separated, terminated with another NUL.
 .type p_check_keys,@function
 p_check_keys:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    subq $8, %rsp
-    movq %rdi, 0(%rsp)
-    movq %rsi, %r13
-    movq %rdi, %rbx
-    testq %rdi, %rdi
-    js .Lkeys_bad
-    shlq $5, %rdi
-    leaq p_tokens(%rip), %r12
-    cmpq $J_OBJECT, JT_KIND(%r12,%rdi)
-    jne .Lkeys_bad
-    movq JT_NEXT(%r12,%rdi), %r14
-    incq %rbx
-.Lkeys_next:
-    cmpq %r14, %rbx
-    jae .Lkeys_ok
-    movq %r13, %rsi
-.Lkeys_scan:
-    cmpb $0, (%rsi)
-    je .Lkeys_bad
-    xorq %rdx, %rdx
-.Lkeys_len:
-    cmpb $0, (%rsi,%rdx)
-    je .Lkeys_compare
-    incq %rdx
-    jmp .Lkeys_len
-.Lkeys_compare:
-    pushq %rsi
-    pushq %rdx
-    movq %rbx, %rdi
-    call p_equals
-    popq %rdx
-    popq %rsi
-    testq %rax, %rax
-    jnz .Lkeys_match
-    leaq 1(%rsi,%rdx), %rsi
-    jmp .Lkeys_scan
-.Lkeys_match:
-    movq 0(%rsp), %rdi
-    call p_find
-    leaq 1(%rbx), %rdx
-    cmpq %rdx, %rax
-    jne .Lkeys_bad
-    leaq 1(%rbx), %rax
-    shlq $5, %rax
-    movq JT_NEXT(%r12,%rax), %rbx
-    jmp .Lkeys_next
-.Lkeys_ok:
-    xorq %rax, %rax
-    jmp .Lkeys_done
-.Lkeys_bad:
-    movq $-95, %rax
-.Lkeys_done:
-    addq $8, %rsp
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    ret
+    movq p_body(%rip), %rdx
+    leaq p_tokens(%rip), %rcx
+    jmp json_check_keys
 .size p_check_keys,.-p_check_keys
 
 # rdi=token -> token kind; -1 when absent.
