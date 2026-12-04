@@ -798,10 +798,7 @@ http_receive:
     jne .Hreceive_bad
     cmpq $0, h_cl(%rip)
     jg .Hreceive_bad
-    movq RQ_METHOD(%r13), %rdi
-    leaq h_get_method(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_METHOD(%r13), h_get_method
     jz .Hreceive_bad
 .Hrequest_upgrade_ok:
     leaq h_request_body(%rip), %rax
@@ -2269,10 +2266,7 @@ http_proxy:
     jae .Hresponse_headers_out
     cmpl $204, %ebp
     je .Hresponse_headers_out
-    movq RQ_METHOD(%r12), %rdi
-    leaq h_head_method(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_METHOD(%r12), h_head_method
     jnz .Hresponse_headers_out
     cmpq $0, h_is_sse(%rip)
     jne .Hresponse_convert_stream

@@ -108,60 +108,27 @@ config_line:
 .Ltok_done:
     testq %r12, %r12
     je .Lline_ok
-    movq (%r13), %rdi
-    leaq word_listen(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg (%r13), word_listen
     jne .Lline_listen
-    movq (%r13), %rdi
-    leaq word_state(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg (%r13), word_state
     jne .Lline_state
-    movq (%r13), %rdi
-    leaq word_admin(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg (%r13), word_admin
     jne .Lline_admin
-    movq (%r13), %rdi
-    leaq word_workers(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg (%r13), word_workers
     jne .Lline_workers
-    movq (%r13), %rdi
-    leaq word_timeout(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg (%r13), word_timeout
     jne .Lline_timeout
-    movq (%r13), %rdi
-    leaq word_upstream(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg (%r13), word_upstream
     jne .Lline_upstream
-    movq (%r13), %rdi
-    leaq word_default(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg (%r13), word_default
     jne .Lline_default
-    movq (%r13), %rdi
-    leaq word_price(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg (%r13), word_price
     jne .Lline_price
-    movq (%r13), %rdi
-    leaq word_model(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg (%r13), word_model
     jne .Lline_model
-    movq (%r13), %rdi
-    leaq word_fallback(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg (%r13), word_fallback
     jne .Lline_fallback
-    movq (%r13), %rdi
-    leaq word_credential(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg (%r13), word_credential
     jne .Lline_credential
     jmp .Lline_bad
 .Lline_listen:
@@ -498,24 +465,13 @@ config_find_up:
 config_protocol:
     pushq %rbx
     movq %rdi, %rbx
-    leaq protocol_openai(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_literal protocol_openai
     jne .Lproto_openai
-    movq %rbx, %rdi
-    leaq protocol_anthropic(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %rbx, protocol_anthropic
     jne .Lproto_anthropic
-    movq %rbx, %rdi
-    leaq protocol_gemini(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %rbx, protocol_gemini
     jne .Lproto_gemini
-    movq %rbx, %rdi
-    leaq protocol_responses(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %rbx, protocol_responses
     jne .Lproto_responses
     movq $-1, %rax
     jmp .Lproto_ret

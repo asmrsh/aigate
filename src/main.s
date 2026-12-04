@@ -27,30 +27,15 @@ _start:
     syscall
     cmpq $2, %r12
     jb .Lmain_help
-    movq 8(%r13), %rdi
-    leaq arg_version(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg 8(%r13), arg_version
     jne .Lmain_version
-    movq 8(%r13), %rdi
-    leaq arg_help(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg 8(%r13), arg_help
     jne .Lmain_help
-    movq 8(%r13), %rdi
-    leaq arg_serve(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg 8(%r13), arg_serve
     jne .Lmain_serve
-    movq 8(%r13), %rdi
-    leaq arg_key(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg 8(%r13), arg_key
     jne .Lmain_key
-    movq 8(%r13), %rdi
-    leaq arg_usage(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg 8(%r13), arg_usage
     jne .Lmain_usage
     jmp .Lmain_bad_args
 .Lmain_version:
@@ -85,35 +70,17 @@ _start:
     call store_init
     testq %rax, %rax
     js .Lmain_storage_error
-    movq 16(%r13), %rdi
-    leaq arg_create(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg 16(%r13), arg_create
     jne .Lmain_create
-    movq 16(%r13), %rdi
-    leaq arg_list(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg 16(%r13), arg_list
     jne .Lmain_list
-    movq 16(%r13), %rdi
-    leaq arg_revoke(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg 16(%r13), arg_revoke
     jne .Lmain_revoke
-    movq 16(%r13), %rdi
-    leaq arg_credit(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg 16(%r13), arg_credit
     jne .Lmain_credit
-    movq 16(%r13), %rdi
-    leaq arg_permissions(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg 16(%r13), arg_permissions
     jne .Lmain_permissions
-    movq 16(%r13), %rdi
-    leaq arg_models(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg 16(%r13), arg_models
     jne .Lmain_models
     jmp .Lmain_bad_args
 .Lmain_create:

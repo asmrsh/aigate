@@ -27,10 +27,7 @@ gateway_handle:
     call http_receive
     testq %rax, %rax
     js .Lroute_receive_error
-    movq RQ_PATH(%rbx), %rdi
-    leaq path_health(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_PATH(%rbx), path_health
     jne .Lroute_health
     movq RQ_PATH(%rbx), %rdi
     leaq path_admin_prefix(%rip), %rsi
@@ -64,20 +61,11 @@ gateway_handle:
     call a_random_id
     testq %rax, %rax
     js .Lroute_storage
-    movq RQ_PATH(%rbx), %rdi
-    leaq path_usage(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_PATH(%rbx), path_usage
     jne .Lroute_usage
-    movq RQ_PATH(%rbx), %rdi
-    leaq path_models(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_PATH(%rbx), path_models
     je .Lroute_prepare
-    movq RQ_METHOD(%rbx), %rdi
-    leaq method_get(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_METHOD(%rbx), method_get
     je .Lroute_prepare
     call route_models
     jmp .Lroute_json_ok
@@ -472,20 +460,14 @@ gateway_handle:
     jne .Lroute_done
     jmp .Lroute_storage
 .Lroute_health:
-    movq RQ_METHOD(%rbx), %rdi
-    leaq method_get(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_METHOD(%rbx), method_get
     je .Lroute_method
     leaq health_body(%rip), %rdx
     movl $health_body_len, %ecx
     movl $200, %esi
     jmp .Lroute_reply
 .Lroute_usage:
-    movq RQ_METHOD(%rbx), %rdi
-    leaq method_get(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_METHOD(%rbx), method_get
     je .Lroute_method
     movq route_ac+AC_KEY_ID(%rip), %rdi
     leaq route_output(%rip), %rsi
@@ -517,25 +499,13 @@ gateway_handle:
 .Lroute_admin_compared:
     testl %edx, %edx
     jne .Lroute_unauthorized
-    movq RQ_PATH(%rbx), %rdi
-    leaq path_admin_log(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_PATH(%rbx), path_admin_log
     jne .Lroute_admin_log
-    movq RQ_PATH(%rbx), %rdi
-    leaq path_admin_settle(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_PATH(%rbx), path_admin_settle
     jne .Lroute_admin_settle
-    movq RQ_PATH(%rbx), %rdi
-    leaq path_admin_keys(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_PATH(%rbx), path_admin_keys
     jne .Lroute_admin_keys
-    movq RQ_PATH(%rbx), %rdi
-    leaq path_admin_usage(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_PATH(%rbx), path_admin_usage
     jne .Lroute_admin_usage
     movq RQ_PATH(%rbx), %rdi
     leaq path_admin_key_prefix(%rip), %rsi
@@ -544,20 +514,14 @@ gateway_handle:
     jns .Lroute_admin_key_change
     jmp .Lroute_notfound
 .Lroute_admin_log:
-    movq RQ_METHOD(%rbx), %rdi
-    leaq method_get(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_METHOD(%rbx), method_get
     je .Lroute_method
     leaq route_output(%rip), %rdi
     movl $524288, %esi
     call store_log
     jmp .Lroute_json_ok
 .Lroute_admin_settle:
-    movq RQ_METHOD(%rbx), %rdi
-    leaq method_post(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_METHOD(%rbx), method_post
     je .Lroute_method
     call route_parse_json
     testq %rax, %rax
@@ -589,25 +553,16 @@ gateway_handle:
     call store_charge
     jmp .Lroute_admin_changed
 .Lroute_admin_usage:
-    movq RQ_METHOD(%rbx), %rdi
-    leaq method_get(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_METHOD(%rbx), method_get
     je .Lroute_method
     leaq route_output(%rip), %rdi
     movl $524288, %esi
     call store_usage
     jmp .Lroute_json_ok
 .Lroute_admin_keys:
-    movq RQ_METHOD(%rbx), %rdi
-    leaq method_get(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_METHOD(%rbx), method_get
     jne .Lroute_admin_list
-    movq RQ_METHOD(%rbx), %rdi
-    leaq method_post(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_METHOD(%rbx), method_post
     je .Lroute_method
     call route_parse_json
     testq %rax, %rax
@@ -683,30 +638,15 @@ gateway_handle:
     testq %rdx, %rdx
     jne .Lroute_badrequest
     movq %rax, %r14
-    movq RQ_METHOD(%rbx), %rdi
-    leaq method_post(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg RQ_METHOD(%rbx), method_post
     je .Lroute_method
-    movq %r15, %rdi
-    leaq operation_revoke(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %r15, operation_revoke
     jne .Lroute_admin_revoke
-    movq %r15, %rdi
-    leaq operation_credit(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %r15, operation_credit
     jne .Lroute_admin_credit
-    movq %r15, %rdi
-    leaq operation_permissions(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %r15, operation_permissions
     jne .Lroute_admin_permissions
-    movq %r15, %rdi
-    leaq operation_models(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %r15, operation_models
     je .Lroute_notfound
     call route_parse_json
     testq %rax, %rax
@@ -841,10 +781,7 @@ gateway_handle:
 # Raw provider/resource/lifecycle endpoints require the passthrough capability.
 route_standard_allowed:
     pushq %rbx
-    movq route_req+RQ_METHOD(%rip), %rdi
-    leaq method_post(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg route_req+RQ_METHOD(%rip), method_post
     je .Lstandard_return
     leaq standard_paths(%rip), %rbx
 .Lstandard_path:
@@ -869,10 +806,7 @@ route_standard_allowed:
 # request-body model/stream selectors are rejected as ambiguous by the caller.
 route_parse_gemini_path:
     gas_push rbx, r12, r13
-    movq route_req+RQ_METHOD(%rip), %rdi
-    leaq method_post(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg route_req+RQ_METHOD(%rip), method_post
     je .Lgemparse_return
     movq route_req+RQ_PATH(%rip), %rdi
     leaq path_gemini_prefix(%rip), %rsi
@@ -924,20 +858,11 @@ route_parse_gemini_path:
     je .Lgemparse_bad
     movb $0, (%rbx,%rcx)
     addq %rcx, %r12
-    movq %r12, %rdi
-    leaq gemini_generate(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %r12, gemini_generate
     jne .Lgemparse_yes
-    movq %r12, %rdi
-    leaq gemini_stream(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %r12, gemini_stream
     jne .Lgemparse_stream
-    movq %r12, %rdi
-    leaq gemini_stream_sse(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %r12, gemini_stream_sse
     je .Lgemparse_no
 .Lgemparse_stream:
     movq $1, route_req+RQ_STREAM(%rip)
@@ -1041,9 +966,7 @@ route_parse_json:
     movb $0, (%rdi,%rax)
     cmpq $5, %rax
     jne .Lparse_check_stream
-    leaq field_model(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_literal field_model
     je .Lparse_skip_key
     testq $1, %r14
     jne .Lparse_bad
@@ -1052,9 +975,7 @@ route_parse_json:
 .Lparse_check_stream:
     cmpq $6, %rax
     jne .Lparse_skip_key
-    leaq field_stream(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_literal field_stream
     je .Lparse_skip_key
     testq $2, %r14
     jne .Lparse_bad
@@ -1229,20 +1150,11 @@ route_detect_source:
     jne .Ldetect_path
     movq route_req+RQ_PATH(%rip), %rbx
 .Ldetect_path:
-    movq %rbx, %rdi
-    leaq path_chat(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %rbx, path_chat
     jne .Ldetect_chat
-    movq %rbx, %rdi
-    leaq path_messages(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %rbx, path_messages
     jne .Ldetect_messages
-    movq %rbx, %rdi
-    leaq path_responses(%rip), %rsi
-    call a_equal
-    testq %rax, %rax
+    a_eq_arg %rbx, path_responses
     jne .Ldetect_responses
     movq %rbx, %rdi
     leaq path_gemini_prefix(%rip), %rsi
