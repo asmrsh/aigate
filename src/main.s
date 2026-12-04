@@ -1,3 +1,4 @@
+.include "asmr-reuse/gas-macros/gas_test_js.inc"
 .include "include/asm.inc"
 .include "include/aigate.inc"
 .include "include/http.inc"
@@ -59,8 +60,7 @@ _start:
     movq 16(%r13), %rdi
 .Lmain_config:
     call config_load
-    testq %rax, %rax
-    js .Lmain_config_error
+    gas_test_js q, %rax, .Lmain_config_error
     call gateway_serve
     jmp .Lmain_storage_error
 .Lmain_key:
@@ -68,8 +68,7 @@ _start:
     jb .Lmain_bad_args
     movq 24(%r13), %rdi
     call store_init
-    testq %rax, %rax
-    js .Lmain_storage_error
+    gas_test_js q, %rax, .Lmain_storage_error
     a_eq_arg 16(%r13), arg_create
     jne .Lmain_create
     a_eq_arg 16(%r13), arg_list
@@ -107,8 +106,7 @@ _start:
     movq %rbx, %rcx
     leaq main_key_plain(%rip), %r8
     call store_key_create
-    testq %rax, %rax
-    js .Lmain_storage_error
+    gas_test_js q, %rax, .Lmain_storage_error
     movq %rax, %rdi
     leaq main_key_plain(%rip), %rsi
     leaq main_output(%rip), %rdx
@@ -158,8 +156,7 @@ _start:
     movq 40(%r13), %rsi
     call store_set_models
 .Lmain_mutation_result:
-    testq %rax, %rax
-    js .Lmain_storage_error
+    gas_test_js q, %rax, .Lmain_storage_error
     leaq ok_text(%rip), %rsi
     movl $ok_len, %edx
     jmp .Lmain_print
@@ -168,14 +165,12 @@ _start:
     jne .Lmain_bad_args
     movq 16(%r13), %rdi
     call store_init
-    testq %rax, %rax
-    js .Lmain_storage_error
+    gas_test_js q, %rax, .Lmain_storage_error
     leaq main_output(%rip), %rdi
     movl $524288, %esi
     call store_usage
 .Lmain_json_result:
-    testq %rax, %rax
-    js .Lmain_storage_error
+    gas_test_js q, %rax, .Lmain_storage_error
     leaq main_output(%rip), %rsi
     movb $10, (%rsi,%rax)
     leaq 1(%rax), %rdx
@@ -209,8 +204,7 @@ gateway_serve:
     movl $524289, %esi
     xorl %edx, %edx
     syscall
-    testq %rax, %rax
-    js .Lserve_error
+    gas_test_js q, %rax, .Lserve_error
     movq %rax, %r12
     movl $54, %eax
     movq %r12, %rdi
@@ -224,14 +218,12 @@ gateway_serve:
     leaq cfg_listen(%rip), %rsi
     movl $16, %edx
     syscall
-    testq %rax, %rax
-    js .Lserve_close_error
+    gas_test_js q, %rax, .Lserve_close_error
     movl $50, %eax
     movq %r12, %rdi
     movl $128, %esi
     syscall
-    testq %rax, %rax
-    js .Lserve_close_error
+    gas_test_js q, %rax, .Lserve_close_error
     movq cfg_workers(%rip), %r13
     decq %r13
 .Lserve_fork:
@@ -239,8 +231,7 @@ gateway_serve:
     je .Lserve_worker
     movl $57, %eax
     syscall
-    testq %rax, %rax
-    js .Lserve_close_error
+    gas_test_js q, %rax, .Lserve_close_error
     je .Lserve_child
     decq %r13
     jmp .Lserve_fork
@@ -255,8 +246,7 @@ gateway_serve:
 .Lserve_worker:
     leaq cfg_state(%rip), %rdi
     call store_init
-    testq %rax, %rax
-    js .Lserve_close_error
+    gas_test_js q, %rax, .Lserve_close_error
 .Lserve_accept:
     movl $288, %eax
     movq %r12, %rdi
@@ -266,8 +256,7 @@ gateway_serve:
     syscall
     cmpq $-4, %rax
     je .Lserve_accept
-    testq %rax, %rax
-    js .Lserve_close_error
+    gas_test_js q, %rax, .Lserve_close_error
     movq %rax, %r14
     movl $54, %eax
     movq %r14, %rdi

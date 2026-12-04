@@ -1,3 +1,5 @@
+.include "asmr-reuse/gas-macros/gas_save_args.inc"
+.include "asmr-reuse/gas-macros/gas_test_js.inc"
 .include "include/asm.inc"
 .include "include/aigate.inc"
 
@@ -16,8 +18,7 @@
 proto_sse_reset:
     gas_push rbx, r12
     subq $8, %rsp
-    movq %rdi, %rbx
-    movq %rsi, %r12
+    gas_save_args rbx, r12
     leaq sc_state(%rip), %rdi
     movl $(sc_state_end-sc_state)/8, %ecx
     xorl %eax, %eax
@@ -142,8 +143,7 @@ sc_number:
 sc_get:
     gas_push rbx, r12
     subq $8, %rsp
-    movq %rdi, %rbx
-    movq %rsi, %r12
+    gas_save_args rbx, r12
     movq %rsi, %rdi
     call a_strlen
     movq %rax, %r8
@@ -227,8 +227,7 @@ sc_equal_string:
     leaq sc_scratch(%rip), %rdx
     movl $1024, %ecx
     call json_string
-    testq %rax, %rax
-    js .SCequal_no
+    gas_test_js q, %rax, .SCequal_no
     movq %rax, %rbx
     movq %r12, %rdi
     call a_strlen
@@ -268,27 +267,23 @@ sc_identity:
     xorl %edi, %edi
     leaq sc_key_id(%rip), %rsi
     call sc_get
-    testq %rax, %rax
-    js .SCidentity_model
+    gas_test_js q, %rax, .SCidentity_model
     movq %rax, %rdi
     leaq sc_id(%rip), %rsi
     movl $1024, %edx
     call sc_copy_string
-    testq %rax, %rax
-    js .SCidentity_done
+    gas_test_js q, %rax, .SCidentity_done
     movq %rax, sc_id_len(%rip)
 .SCidentity_model:
     xorl %edi, %edi
     leaq sc_key_model(%rip), %rsi
     call sc_get
-    testq %rax, %rax
-    js .SCidentity_ok
+    gas_test_js q, %rax, .SCidentity_ok
     movq %rax, %rdi
     leaq sc_model(%rip), %rsi
     movl $1024, %edx
     call sc_copy_string
-    testq %rax, %rax
-    js .SCidentity_done
+    gas_test_js q, %rax, .SCidentity_done
     movq %rax, sc_model_len(%rip)
 .SCidentity_ok:
     xorl %eax, %eax
@@ -469,8 +464,7 @@ sc_tool:
     subq $24, %rsp
     movq %rdi, %r12
     SCGET %r12, sc_key_index
-    testq %rax, %rax
-    js .SCtool_bad
+    gas_test_js q, %rax, .SCtool_bad
     movq %rax, %rdi
     call sc_uint
     cmpq $64, %rax
@@ -480,16 +474,14 @@ sc_tool:
     leaq sc_tools(%rip), %r13
     addq %rax, %r13
     SCGET %r12, sc_key_function
-    testq %rax, %rax
-    js .SCtool_bad
+    gas_test_js q, %rax, .SCtool_bad
     movq %rax, %r14
     movq %rax, %rdi
     call sc_token
     cmpq $J_OBJECT, JT_KIND(%rax)
     jne .SCtool_bad
     SCGET %r12, sc_key_type
-    testq %rax, %rax
-    js .SCtool_type_ok
+    gas_test_js q, %rax, .SCtool_type_ok
     movq %rax, %rdi
     leaq sc_key_function(%rip), %rsi
     call sc_equal_string
@@ -500,26 +492,22 @@ sc_tool:
     testq %rbx, %rbx
     jnz .SCtool_existing
     SCGET %r12, sc_key_id
-    testq %rax, %rax
-    js .SCtool_bad
+    gas_test_js q, %rax, .SCtool_bad
     movq %rax, %rdi
     leaq SC_TOOL_ID(%r13), %rsi
     movl $512, %edx
     call sc_copy_string
-    testq %rax, %rax
-    js .SCtool_done
+    gas_test_js q, %rax, .SCtool_done
     cmpq $2, %rax
     jbe .SCtool_bad
     movq %rax, 8(%r13)
     SCGET %r14, sc_key_name
-    testq %rax, %rax
-    js .SCtool_bad
+    gas_test_js q, %rax, .SCtool_bad
     movq %rax, %rdi
     leaq SC_TOOL_NAME(%r13), %rsi
     movl $512, %edx
     call sc_copy_string
-    testq %rax, %rax
-    js .SCtool_done
+    gas_test_js q, %rax, .SCtool_done
     cmpq $2, %rax
     jbe .SCtool_bad
     movq %rax, 16(%r13)
@@ -548,14 +536,12 @@ sc_tool:
 .SCtool_existing:
     decq %rbx
     SCGET %r12, sc_key_id
-    testq %rax, %rax
-    js .SCtool_check_name
+    gas_test_js q, %rax, .SCtool_check_name
     movq %rax, %rdi
     leaq sc_compare(%rip), %rsi
     movl $512, %edx
     call sc_copy_string
-    testq %rax, %rax
-    js .SCtool_done
+    gas_test_js q, %rax, .SCtool_done
     leaq sc_compare(%rip), %rdi
     leaq SC_TOOL_ID(%r13), %rsi
     call a_equal
@@ -563,14 +549,12 @@ sc_tool:
     jz .SCtool_unsupported
 .SCtool_check_name:
     SCGET %r14, sc_key_name
-    testq %rax, %rax
-    js .SCtool_arguments
+    gas_test_js q, %rax, .SCtool_arguments
     movq %rax, %rdi
     leaq sc_compare(%rip), %rsi
     movl $512, %edx
     call sc_copy_string
-    testq %rax, %rax
-    js .SCtool_done
+    gas_test_js q, %rax, .SCtool_done
     leaq sc_compare(%rip), %rdi
     leaq SC_TOOL_NAME(%r13), %rsi
     call a_equal
@@ -578,8 +562,7 @@ sc_tool:
     jz .SCtool_unsupported
 .SCtool_arguments:
     SCGET %r14, sc_key_arguments
-    testq %rax, %rax
-    js .SCtool_ok
+    gas_test_js q, %rax, .SCtool_ok
     movq %rax, %r15
     movq %rax, %rdi
     call sc_token
@@ -592,8 +575,7 @@ sc_tool:
     movq $65536, %rcx
     subq SC_TOOL_ARGS_LEN(%r13), %rcx
     call json_string
-    testq %rax, %rax
-    js .SCtool_unsupported
+    gas_test_js q, %rax, .SCtool_unsupported
     addq %rax, SC_TOOL_ARGS_LEN(%r13)
     SCZ sc_block_delta
     movq %rbx, %rdi
@@ -641,8 +623,7 @@ sc_end:
     leaq sc_tokens(%rip), %rdx
     movl $32768, %ecx
     call json_parse
-    testq %rax, %rax
-    js .SCend_invalid
+    gas_test_js q, %rax, .SCend_invalid
     cmpq $J_OBJECT, sc_tokens+JT_KIND(%rip)
     jne .SCend_invalid
     jmp .SCend_tool_next
@@ -714,8 +695,7 @@ sc_event:
     cmpw $0x5d45, 4(%rdi)
     jne .SCevent_json
     call sc_end
-    testq %rax, %rax
-    js .SCevent_done
+    gas_test_js q, %rax, .SCevent_done
     jmp .SCevent_output
 .SCevent_json:
     cmpq $0, sc_finished(%rip)
@@ -731,8 +711,7 @@ sc_event:
     leaq sc_tokens(%rip), %rdx
     movl $32768, %ecx
     call json_parse
-    testq %rax, %rax
-    js .SCevent_invalid
+    gas_test_js q, %rax, .SCevent_invalid
     cmpq $J_OBJECT, sc_tokens+JT_KIND(%rip)
     jne .SCevent_invalid
     xorl %edi, %edi
@@ -743,8 +722,7 @@ sc_event:
     xorl %edi, %edi
     leaq sc_key_choices(%rip), %rsi
     call sc_get
-    testq %rax, %rax
-    js .SCevent_only_usage
+    gas_test_js q, %rax, .SCevent_only_usage
     movq %rax, %rbx
     movq %rax, %rdi
     call sc_token
@@ -761,39 +739,32 @@ sc_event:
     cmpq JT_NEXT(%rax), %rbp
     jne .SCevent_unsupported
     SCGET %rbx, sc_key_index
-    testq %rax, %rax
-    js .SCevent_index_ok
+    gas_test_js q, %rax, .SCevent_index_ok
     movq %rax, %rdi
     call sc_uint
     testq %rax, %rax
     jne .SCevent_unsupported
 .SCevent_index_ok:
     SCGET %rbx, sc_key_finish_reason
-    testq %rax, %rax
-    js .SCevent_delta
+    gas_test_js q, %rax, .SCevent_delta
     movq %rax, %rdi
     call sc_finish_reason
-    testq %rax, %rax
-    js .SCevent_done
+    gas_test_js q, %rax, .SCevent_done
 .SCevent_delta:
     SCGET %rbx, sc_key_delta
-    testq %rax, %rax
-    js .SCevent_output
+    gas_test_js q, %rax, .SCevent_output
     movq %rax, %r12
     movq %rax, %rdi
     call sc_check_delta
-    testq %rax, %rax
-    js .SCevent_done
+    gas_test_js q, %rax, .SCevent_done
     cmpq $0, sc_started(%rip)
     jne .SCevent_started
     call sc_identity
-    testq %rax, %rax
-    js .SCevent_done
+    gas_test_js q, %rax, .SCevent_done
     call sc_start
 .SCevent_started:
     SCGET %r12, sc_key_role
-    testq %rax, %rax
-    js .SCevent_content
+    gas_test_js q, %rax, .SCevent_content
     movq %rax, %r13
     movq %rax, %rdi
     call sc_token
@@ -806,16 +777,13 @@ sc_event:
     jz .SCevent_unsupported
 .SCevent_content:
     SCGET %r12, sc_key_content
-    testq %rax, %rax
-    js .SCevent_tools
+    gas_test_js q, %rax, .SCevent_tools
     movq %rax, %rdi
     call sc_text
-    testq %rax, %rax
-    js .SCevent_done
+    gas_test_js q, %rax, .SCevent_done
 .SCevent_tools:
     SCGET %r12, sc_key_tool_calls
-    testq %rax, %rax
-    js .SCevent_output
+    gas_test_js q, %rax, .SCevent_output
     movq %rax, %rbx
     movq %rax, %rdi
     call sc_token
@@ -830,8 +798,7 @@ sc_event:
     jae .SCevent_output
     movq %rbx, %rdi
     call sc_tool
-    testq %rax, %rax
-    js .SCevent_done
+    gas_test_js q, %rax, .SCevent_done
     movq %rbx, %rdi
     call sc_token
     movq JT_NEXT(%rax), %rbx
@@ -853,8 +820,7 @@ sc_event:
     movq $1, sc_finished(%rip)
 .SCevent_output:
     movq sc_error(%rip), %rax
-    testq %rax, %rax
-    js .SCevent_done
+    gas_test_js q, %rax, .SCevent_done
     movq sc_out_len(%rip), %rax
     jmp .SCevent_done
 .SCevent_unsupported:

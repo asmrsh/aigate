@@ -1,3 +1,4 @@
+.include "asmr-reuse/gas-macros/gas_save_args.inc"
 .include "include/asm.inc"
 .section .text
 # Keep the gateway's argument registers intact across shared string helpers.
@@ -152,9 +153,7 @@ a_utoa:
 # Complete bounded write with EINTR/partial handling. in: fd,buf,len
 a_write:
     gas_push rbx, r12, r13
-    movq %rdi, %rbx
-    movq %rsi, %r12
-    movq %rdx, %r13
+    gas_save_args rbx, r12, r13
 .Lwrite_loop:
     testq %r13, %r13
     je .Lwrite_done

@@ -1,3 +1,10 @@
+.include "asmr-reuse/gas-macros/gas_call_addr.inc"
+.include "asmr-reuse/gas-macros/gas_clear_qwords.inc"
+.include "asmr-reuse/gas-macros/gas_index_addr.inc"
+.include "asmr-reuse/gas-macros/gas_save_args.inc"
+.include "asmr-reuse/gas-macros/gas_test_jnz.inc"
+.include "asmr-reuse/gas-macros/gas_test_js.inc"
+.include "asmr-reuse/gas-macros/gas_test_jz.inc"
 .include "include/asm.inc"
 .include "include/aigate.inc"
 .include "include/http.inc"
@@ -15,12 +22,9 @@
 .type h_send, @function
 h_send:
     gas_push rbx, r12, r13
-    movq %rdi, %rbx
-    movq %rsi, %r12
-    movq %rdx, %r13
+    gas_save_args rbx, r12, r13
 .Hsend_loop:
-    testq %r13, %r13
-    jz .Hsend_ok
+    gas_test_jz q, %r13, .Hsend_ok
     movl $44, %eax
     movq %rbx, %rdi
     movq %r12, %rsi
@@ -40,8 +44,7 @@ h_send:
     xorl %eax, %eax
     jmp .Hsend_done
 .Hsend_bad:
-    testq %rax, %rax
-    js .Hsend_done
+    gas_test_js q, %rax, .Hsend_done
     movq $-5, %rax
 .Hsend_done:
     gas_pop r13, r12, rbx
@@ -58,8 +61,7 @@ h_timeout:
     leaq cfg_timeout(%rip), %r10
     movl $16, %r8d
     syscall
-    testq %rax, %rax
-    js .Htimeout_done
+    gas_test_js q, %rax, .Htimeout_done
     movl $54, %eax
     movq %rbx, %rdi
     movl $1, %esi
@@ -88,8 +90,7 @@ h_fill:
     syscall
     cmpq $-4, %rax
     je .Hfill_again
-    testq %rax, %rax
-    js .Hfill_error
+    gas_test_js q, %rax, .Hfill_error
     jz .Hfill_done
     movq %rax, h_read_len(%rip)
     movq $0, h_read_pos(%rip)
@@ -125,11 +126,9 @@ h_byte:
 .type h_exact, @function
 h_exact:
     gas_push rbx, r12, r13
-    movq %rdi, %r12
-    movq %rsi, %r13
+    gas_save_args r12, r13
 .Hexact_loop:
-    testq %r13, %r13
-    jz .Hexact_ok
+    gas_test_jz q, %r13, .Hexact_ok
     call h_fill
     testq %rax, %rax
     jle .Hexact_bad
@@ -168,10 +167,8 @@ h_head:
     cmpq $H_HEAD_MAX, %rbx
     jae .Hhead_large
     call h_byte
-    testq %rax, %rax
-    js .Hhead_error
-    testb %al, %al
-    jz .Hhead_error
+    gas_test_js q, %rax, .Hhead_error
+    gas_test_jz b, %al, .Hhead_error
     movb %al, (%r12,%rbx)
     incq %rbx
     cmpq $4, %rbx
@@ -201,8 +198,7 @@ h_split_line:
     cmpq %rsi, %rdx
     jae .Hsplit_bad
     movzbl (%rax), %ecx
-    testb %cl, %cl
-    jz .Hsplit_bad
+    gas_test_jz b, %cl, .Hsplit_bad
     cmpb $13, %cl
     je .Hsplit_cr
     cmpb $10, %cl
@@ -234,8 +230,7 @@ h_tchar:
     leaq h_token_chars(%rip), %rcx
 .Htchar_symbol:
     movzbl (%rcx), %eax
-    testl %eax, %eax
-    jz .Htchar_no
+    gas_test_jz l, %eax, .Htchar_no
     cmpl %edi, %eax
     je .Htchar_yes
     incq %rcx
@@ -254,9 +249,7 @@ h_tchar:
 h_headers:
     gas_push rbx, rbp, r12, r13, r14, r15
     subq $24, %rsp
-    movq %rdi, %r12
-    movq %rsi, %r13
-    movq %rdx, %r14
+    gas_save_args r12, r13, r14
     movq %rcx, 0(%rsp)
     xorl %r15d, %r15d
     movq $-1, h_cl(%rip)
@@ -267,8 +260,7 @@ h_headers:
     movq %r12, %rdi
     movq %r13, %rsi
     call h_split_line
-    testq %rax, %rax
-    jz .Hheaders_bad
+    gas_test_jz q, %rax, .Hheaders_bad
     movq %rax, 8(%rsp)
     cmpb $0, (%r12)
     je .Hheaders_finish
@@ -280,8 +272,7 @@ h_headers:
     cmpb $58, %dil
     je .Hheader_colon
     call h_tchar
-    testl %eax, %eax
-    jz .Hheaders_bad
+    gas_test_jz l, %eax, .Hheaders_bad
     movzbl (%rbx), %eax
     cmpb $65, %al
     jb .Hheader_name_next
@@ -308,8 +299,7 @@ h_headers:
     movq %rbx, %rbp
 .Hheader_value_scan:
     movzbl (%rbp), %eax
-    testb %al, %al
-    jz .Hheader_trim
+    gas_test_jz b, %al, .Hheader_trim
     cmpb $127, %al
     je .Hheaders_bad
     cmpb $32, %al
@@ -363,8 +353,7 @@ h_headers:
     cmpq $-1, h_cl(%rip)
     jne .Hheaders_bad
     a_require_u64 %rbx, .Hheaders_bad
-    testq %rax, %rax
-    js .Hheaders_bad
+    gas_test_js q, %rax, .Hheaders_bad
     movq %rax, h_cl(%rip)
     jmp .Hheader_next
 .Hheader_te:
@@ -373,8 +362,7 @@ h_headers:
     movq %rbx, %rdi
     leaq h_chunked(%rip), %rsi
     call a_iequal
-    testl %eax, %eax
-    jz .Hheaders_bad
+    gas_test_jz l, %eax, .Hheaders_bad
     movq $1, h_te(%rip)
     jmp .Hheader_next
 .Hheader_type:
@@ -389,8 +377,7 @@ h_headers:
     movq %rbx, %rdi
     leaq h_websocket(%rip), %rsi
     call a_iequal
-    testl %eax, %eax
-    jz .Hheaders_bad
+    gas_test_jz l, %eax, .Hheaders_bad
     movq $1, h_upgrade(%rip)
     jmp .Hheader_next
 .Hheader_host:
@@ -404,8 +391,7 @@ h_headers:
     movq %rbx, %rdi
     leaq h_continue_value(%rip), %rsi
     call a_iequal
-    testl %eax, %eax
-    jz .Hheaders_expect_bad
+    gas_test_jz l, %eax, .Hheaders_expect_bad
     movq $1, h_expect(%rip)
     jmp .Hheader_next
 .Hheader_bearer:
@@ -433,8 +419,7 @@ h_headers:
     jne .Hheaders_bad
     movq %rbx, %rdi
     call a_strlen
-    testq %rax, %rax
-    jz .Hheaders_auth_bad
+    gas_test_jz q, %rax, .Hheaders_auth_bad
     movq %rbx, h_auth(%rip)
     movq %rax, h_auth_len(%rip)
 .Hheader_next:
@@ -477,14 +462,12 @@ h_read_line:
     cmpq $8192, %rbx
     jae .Hline_bad
     call h_byte
-    testq %rax, %rax
-    js .Hline_bad
+    gas_test_js q, %rax, .Hline_bad
     cmpb $13, %al
     je .Hline_cr
     cmpb $10, %al
     je .Hline_bad
-    testb %al, %al
-    jz .Hline_bad
+    gas_test_jz b, %al, .Hline_bad
     movb %al, (%r12,%rbx)
     incq %rbx
     jmp .Hline_loop
@@ -511,8 +494,7 @@ h_chunk_size:
     xorl %ecx, %ecx
 .Hchunk_digit:
     movzbl (%rdi,%rcx), %edx
-    testb %dl, %dl
-    jz .Hchunk_number_end
+    gas_test_jz b, %dl, .Hchunk_number_end
     cmpb $59, %dl
     je .Hchunk_extension
     subl $48, %edx
@@ -530,26 +512,22 @@ h_chunk_size:
     jnz .Hchunk_size_bad
     shlq $4, %rax
     addq %rdx, %rax
-    testq %rax, %rax
-    js .Hchunk_size_bad
+    gas_test_js q, %rax, .Hchunk_size_bad
     incq %rcx
     jmp .Hchunk_digit
 .Hchunk_extension:
-    testq %rcx, %rcx
-    jz .Hchunk_size_bad
+    gas_test_jz q, %rcx, .Hchunk_size_bad
 .Hchunk_extension_scan:
     incq %rcx
     movzbl (%rdi,%rcx), %edx
-    testb %dl, %dl
-    jz .Hchunk_size_done
+    gas_test_jz b, %dl, .Hchunk_size_done
     cmpb $32, %dl
     jb .Hchunk_size_bad
     cmpb $127, %dl
     jae .Hchunk_size_bad
     jmp .Hchunk_extension_scan
 .Hchunk_number_end:
-    testq %rcx, %rcx
-    jz .Hchunk_size_bad
+    gas_test_jz q, %rcx, .Hchunk_size_bad
 .Hchunk_size_done:
     ret
 .Hchunk_size_bad:
@@ -588,8 +566,7 @@ h_trailer:
     cmpb $58, %dil
     je .Htrailer_colon
     call h_tchar
-    testl %eax, %eax
-    jz .Htrailer_bad
+    gas_test_jz l, %eax, .Htrailer_bad
     incq %r12
     jmp .Htrailer_name
 .Htrailer_colon:
@@ -599,12 +576,9 @@ h_trailer:
     leaq h_forbidden_trailers(%rip), %rbx
 .Htrailer_forbidden:
     movq (%rbx), %rsi
-    testq %rsi, %rsi
-    jz .Htrailer_value
-    leaq h_line(%rip), %rdi
-    call a_iequal
-    testl %eax, %eax
-    jnz .Htrailer_restore_bad
+    gas_test_jz q, %rsi, .Htrailer_value
+    gas_call_addr h_line, a_iequal
+    gas_test_jnz l, %eax, .Htrailer_restore_bad
     addq $8, %rbx
     jmp .Htrailer_forbidden
 .Htrailer_value:
@@ -612,8 +586,7 @@ h_trailer:
     incq %r12
 .Htrailer_value_loop:
     movzbl (%r12), %eax
-    testl %eax, %eax
-    jz .Htrailer_ok
+    gas_test_jz l, %eax, .Htrailer_ok
     cmpb $127, %al
     je .Htrailer_bad
     cmpb $32, %al
@@ -643,8 +616,7 @@ h_trailer:
 http_receive:
     gas_push rbx, rbp, r12, r13, r14, r15
     subq $24, %rsp
-    movq %rdi, %r12
-    movq %rsi, %r13
+    gas_save_args r12, r13
     movq %rsi, %rdi
     movl $RQ_SIZE/8, %ecx
     xorl %eax, %eax
@@ -656,19 +628,15 @@ http_receive:
     .endr
     movq %r12, %rdi
     call h_timeout
-    testq %rax, %rax
-    js .Hreceive_io
-    leaq h_request_head(%rip), %rdi
-    call h_head
-    testq %rax, %rax
-    js .Hreceive_done
+    gas_test_js q, %rax, .Hreceive_io
+    gas_call_addr h_request_head, h_head
+    gas_test_js q, %rax, .Hreceive_done
     leaq h_request_head(%rip), %r14
     leaq (%r14,%rax), %r15
     movq %r14, %rdi
     movq %r15, %rsi
     call h_split_line
-    testq %rax, %rax
-    jz .Hreceive_bad
+    gas_test_jz q, %rax, .Hreceive_bad
     movq %rax, 0(%rsp)
     movq %r14, RQ_METHOD(%r13)
     movq %r14, %rbx
@@ -677,8 +645,7 @@ http_receive:
     cmpb $32, %dil
     je .Hrequest_method_end
     call h_tchar
-    testl %eax, %eax
-    jz .Hreceive_bad
+    gas_test_jz l, %eax, .Hreceive_bad
     incq %rbx
     movq %rbx, %rax
     subq %r14, %rax
@@ -715,8 +682,7 @@ http_receive:
     leaq h_http11(%rip), %rsi
     call a_equal
     movq %rax, 8(%rsp)
-    testl %eax, %eax
-    jnz .Hrequest_headers
+    gas_test_jnz l, %eax, .Hrequest_headers
     a_eq_arg %rbx, h_http10, %eax
     jz .Hreceive_bad
 .Hrequest_headers:
@@ -725,8 +691,7 @@ http_receive:
     leaq h_request_pairs(%rip), %rdx
     xorl %ecx, %ecx
     call h_headers
-    testq %rax, %rax
-    js .Hreceive_done
+    gas_test_js q, %rax, .Hreceive_done
     cmpq $0, 8(%rsp)
     je .Hrequest_host_ok
     cmpq $0, h_host(%rip)
@@ -748,10 +713,8 @@ http_receive:
     movq %rax, h_request_connection(%rip)
     cmpq $0, RQ_UPGRADE(%r13)
     je .Hrequest_upgrade_ok
-    leaq h_upgrade_name(%rip), %rdi
-    call h_nominated
-    testq %rax, %rax
-    jz .Hreceive_bad
+    gas_call_addr h_upgrade_name, h_nominated
+    gas_test_jz q, %rax, .Hreceive_bad
     cmpq $0, h_te(%rip)
     jne .Hreceive_bad
     cmpq $0, h_cl(%rip)
@@ -769,20 +732,17 @@ http_receive:
     leaq h_continue_response(%rip), %rsi
     movl $25, %edx
     call h_send
-    testq %rax, %rax
-    js .Hreceive_io
+    gas_test_js q, %rax, .Hreceive_io
 .Hrequest_body:
     cmpq $0, h_te(%rip)
     jne .Hrequest_chunked
     movq h_cl(%rip), %rbx
-    testq %rbx, %rbx
-    js .Hrequest_no_body
+    gas_test_js q, %rbx, .Hrequest_no_body
     movq %rbx, RQ_BODY_LEN(%r13)
     leaq h_request_body(%rip), %rdi
     movq %rbx, %rsi
     call h_exact
-    testq %rax, %rax
-    js .Hreceive_bad
+    gas_test_js q, %rax, .Hreceive_bad
     jmp .Hreceive_ok
 .Hrequest_no_body:
     jmp .Hreceive_ok
@@ -790,11 +750,9 @@ http_receive:
     xorl %ebx, %ebx
 .Hrequest_chunk:
     call h_read_line
-    testq %rax, %rax
-    js .Hreceive_bad
+    gas_test_js q, %rax, .Hreceive_bad
     call h_chunk_size
-    testq %rax, %rax
-    js .Hreceive_bad
+    gas_test_js q, %rax, .Hreceive_bad
     jz .Hrequest_trailers
     movq %rax, %rbp
     addq %rbx, %rax
@@ -805,27 +763,23 @@ http_receive:
     addq %rbx, %rdi
     movq %rbp, %rsi
     call h_exact
-    testq %rax, %rax
-    js .Hreceive_bad
+    gas_test_js q, %rax, .Hreceive_bad
     addq %rbp, %rbx
     call h_chunk_crlf
-    testq %rax, %rax
-    js .Hreceive_bad
+    gas_test_js q, %rax, .Hreceive_bad
     jmp .Hrequest_chunk
 .Hrequest_trailers:
     movq %rbx, RQ_BODY_LEN(%r13)
     xorl %ebp, %ebp
 .Hrequest_trailer:
     call h_read_line
-    testq %rax, %rax
-    js .Hreceive_bad
+    gas_test_js q, %rax, .Hreceive_bad
     jz .Hreceive_ok
     addq %rax, %rbp
     cmpq $8192, %rbp
     ja .Hreceive_bad
     call h_trailer
-    testq %rax, %rax
-    js .Hreceive_bad
+    gas_test_js q, %rax, .Hreceive_bad
     jmp .Hrequest_trailer
 .Hreceive_ok:
     cmpq $0, RQ_UPGRADE(%r13)
@@ -836,8 +790,7 @@ http_receive:
     movq %rdx, h_ws_early_len(%rip)
     leaq h_read_buf(%rip), %rsi
     addq %rax, %rsi
-    leaq h_ws_early(%rip), %rdi
-    call a_copy
+    gas_call_addr h_ws_early, a_copy
 .Hreceive_success:
     xorl %eax, %eax
     jmp .Hreceive_done
@@ -909,10 +862,7 @@ h_append_z:
 http_reply:
     gas_push rbx, r12, r13, r14
     subq $8, %rsp
-    movq %rdi, %rbx
-    movq %rsi, %r14
-    movq %rdx, %r12
-    movq %rcx, %r13
+    gas_save_args rbx, r14, r12, r13
     cmpq $100, %r14
     jb .Hreply_bad
     cmpq $599, %r14
@@ -933,8 +883,7 @@ http_reply:
     leaq h_out(%rip), %rsi
     movq h_out_len(%rip), %rdx
     call h_send
-    testq %rax, %rax
-    js .Hreply_done
+    gas_test_js q, %rax, .Hreply_done
     movq %rbx, %rdi
     movq %r12, %rsi
     movq %r13, %rdx
@@ -953,12 +902,10 @@ http_reply:
 h_nominated:
     movq h_request_connection(%rip), %rsi
 .Hnominated_from:
-    testq %rsi, %rsi
-    jz .Hnominated_no
+    gas_test_jz q, %rsi, .Hnominated_no
 .Hnom_next:
     movzbl (%rsi), %eax
-    testb %al, %al
-    jz .Hnominated_no
+    gas_test_jz b, %al, .Hnominated_no
     gas_je_any b, %al, .Hnom_skip, $44, $32
     cmpb $9, %al
     jne .Hnom_start
@@ -969,8 +916,7 @@ h_nominated:
     movq %rsi, %r8
 .Hnom_end:
     movzbl (%rsi), %eax
-    testb %al, %al
-    jz .Hnom_trim_start
+    gas_test_jz b, %al, .Hnom_trim_start
     cmpb $44, %al
     je .Hnom_trim_start
     incq %rsi
@@ -995,8 +941,7 @@ h_nominated:
     je .Hnom_key_end
     movzbl (%rdx), %eax
     movzbl (%rdi,%rcx), %edx
-    testb %dl, %dl
-    jz .Hnom_next
+    gas_test_jz b, %dl, .Hnom_next
     cmpb $65, %al
     jb .Hnom_lower_done
     cmpb $90, %al
@@ -1026,12 +971,10 @@ h_drop:
     leaq h_drop_headers(%rip), %rbx
 .Hdrop_next:
     movq (%rbx), %rsi
-    testq %rsi, %rsi
-    jz .Hdrop_connection
+    gas_test_jz q, %rsi, .Hdrop_connection
     movq %r12, %rdi
     call a_equal
-    testl %eax, %eax
-    jnz .Hdrop_done
+    gas_test_jnz l, %eax, .Hdrop_done
     addq $8, %rbx
     jmp .Hdrop_next
 .Hdrop_connection:
@@ -1053,26 +996,21 @@ h_build_request:
     movq $0, h_out_len(%rip)
     movq RQ_METHOD(%r12), %rdi
     call h_append_z
-    testq %rax, %rax
-    js .Hbuild_bad
+    gas_test_js q, %rax, .Hbuild_bad
     HAPP h_space, .Hbuild_bad
     leaq UP_PREFIX(%r13), %rdi
     call h_append_z
-    testq %rax, %rax
-    js .Hbuild_bad
+    gas_test_js q, %rax, .Hbuild_bad
     movq RQ_FORWARD_PATH(%r12), %rdi
-    testq %rdi, %rdi
-    jnz .Hbuild_path
+    gas_test_jnz q, %rdi, .Hbuild_path
     movq RQ_PATH(%r12), %rdi
 .Hbuild_path:
     call h_append_z
-    testq %rax, %rax
-    js .Hbuild_bad
+    gas_test_js q, %rax, .Hbuild_bad
     HAPP h_request_protocol, .Hbuild_bad
     leaq UP_HOST(%r13), %rdi
     call h_append_z
-    testq %rax, %rax
-    js .Hbuild_bad
+    gas_test_js q, %rax, .Hbuild_bad
     cmpq $0, RQ_UPGRADE(%r12)
     jne .Hbuild_upgrade
     HAPP h_close_header, .Hbuild_bad
@@ -1087,8 +1025,7 @@ h_build_request:
     HAPP h_number, .Hbuild_bad
     HAPP h_crlf, .Hbuild_bad
     movq UP_KEY(%r13), %r14
-    testq %r14, %r14
-    jz .Hbuild_auth_done
+    gas_test_jz q, %r14, .Hbuild_auth_done
     cmpb $0, (%r14)
     je .Hbuild_auth_done
     cmpq $PROTO_ANTHROPIC, UP_PROTO(%r13)
@@ -1105,8 +1042,7 @@ h_build_request:
 .Hbuild_key:
     movq %r14, %rdi
     call h_append_z
-    testq %rax, %rax
-    js .Hbuild_bad
+    gas_test_js q, %rax, .Hbuild_bad
     HAPP h_crlf, .Hbuild_bad
 .Hbuild_auth_done:
     cmpq $PROTO_ANTHROPIC, UP_PROTO(%r13)
@@ -1123,17 +1059,14 @@ h_build_request:
     shlq $4, %rbp
     movq (%r14,%rbp), %rdi
     call h_drop
-    testl %eax, %eax
-    jnz .Hbuild_header_next
+    gas_test_jnz l, %eax, .Hbuild_header_next
     movq (%r14,%rbp), %rdi
     call h_append_z
-    testq %rax, %rax
-    js .Hbuild_bad
+    gas_test_js q, %rax, .Hbuild_bad
     HAPP h_colon_space, .Hbuild_bad
     movq 8(%r14,%rbp), %rdi
     call h_append_z
-    testq %rax, %rax
-    js .Hbuild_bad
+    gas_test_js q, %rax, .Hbuild_bad
     HAPP h_crlf, .Hbuild_bad
 .Hbuild_header_next:
     incq %rbx
@@ -1157,8 +1090,7 @@ h_build_request:
 # in: object index, key, key length; ret: value token index / -1
 .type h_sse_find, @function
 h_sse_find:
-    testq %rdi, %rdi
-    js .Hsse_find_absent
+    gas_test_js q, %rdi, .Hsse_find_absent
     movq %rdx, %r8
     movq %rsi, %rcx
     movq %rdi, %rdx
@@ -1173,11 +1105,8 @@ h_sse_find:
 # in: token index; ret: unsigned value, rdx 0/-1
 .type h_sse_uint, @function
 h_sse_uint:
-    testq %rdi, %rdi
-    js .Hsse_uint_bad
-    shlq $5, %rdi
-    leaq h_sse_tokens(%rip), %rsi
-    addq %rdi, %rsi
+    gas_test_js q, %rdi, .Hsse_uint_bad
+    gas_index_addr h_sse_tokens, $5, %rdi, %rsi
     leaq h_sse_data(%rip), %rdi
     jmp json_u64
 .Hsse_uint_bad:
@@ -1201,8 +1130,7 @@ h_sse_number:
 .type h_sse_kind, @function
 h_sse_kind:
     xorl %eax, %eax
-    testq %rdi, %rdi
-    js .Hsse_kind_done
+    gas_test_js q, %rdi, .Hsse_kind_done
     shlq $5, %rdi
     leaq h_sse_tokens(%rip), %rax
     movq JT_KIND(%rax,%rdi), %rax
@@ -1217,11 +1145,8 @@ h_sse_equals:
     subq $8, %rsp
     movq %rsi, %rbx
     movq %rdx, %r12
-    testq %rdi, %rdi
-    js .Hsse_equals_no
-    shlq $5, %rdi
-    leaq h_sse_tokens(%rip), %rsi
-    addq %rdi, %rsi
+    gas_test_js q, %rdi, .Hsse_equals_no
+    gas_index_addr h_sse_tokens, $5, %rdi, %rsi
     leaq h_sse_data(%rip), %rdi
     leaq h_sse_text(%rip), %rdx
     movl $128, %ecx
@@ -1249,11 +1174,8 @@ h_sse_equals:
 .type h_sse_nonempty, @function
 h_sse_nonempty:
     xorl %eax, %eax
-    testq %rdi, %rdi
-    js .Hsse_nonempty_done
-    shlq $5, %rdi
-    leaq h_sse_tokens(%rip), %rdx
-    addq %rdi, %rdx
+    gas_test_js q, %rdi, .Hsse_nonempty_done
+    gas_index_addr h_sse_tokens, $5, %rdi, %rdx
     cmpq $J_STRING, JT_KIND(%rdx)
     jne .Hsse_nonempty_done
     movq JT_END(%rdx), %rcx
@@ -1322,8 +1244,7 @@ h_sse_account_event:
     HSF $0, h_sse_k_error, 5
     movq %rax, %rdi
     call h_sse_kind
-    testq %rax, %rax
-    jz .Hsse_account_usage
+    gas_test_jz q, %rax, .Hsse_account_usage
     cmpq $J_NULL, %rax
     jne .Hsse_account_bad
 .Hsse_account_usage:
@@ -1334,13 +1255,11 @@ h_sse_account_event:
     movq h_proxy_ac(%rip), %rcx
     call usage_extract
     movq %rax, %r14
-    testq %rax, %rax
-    js .Hsse_account_bad
+    gas_test_js q, %rax, .Hsse_account_bad
     HSF $0, h_sse_k_type, 4
     movq %rax, %r13
     HSE %r13, h_sse_k_error, 5
-    testq %rax, %rax
-    jnz .Hsse_account_bad
+    gas_test_jnz q, %rax, .Hsse_account_bad
     cmpq $PROTO_ANTHROPIC, %rbx
     je .Hsse_account_ant
     movq $0, h_sse_final_usage(%rip)
@@ -1354,44 +1273,34 @@ h_sse_account_event:
     HSF $0, h_sse_k_usage, 5
     movq %rax, %r15
     HSN %r15, h_sse_k_prompt, 13
-    testq %rdx, %rdx
-    jnz .Hsse_account_return
+    gas_test_jnz q, %rdx, .Hsse_account_return
     HSN %r15, h_sse_k_completion, 17
-    testq %rdx, %rdx
-    jnz .Hsse_account_return
+    gas_test_jnz q, %rdx, .Hsse_account_return
     movq $1, h_sse_final_usage(%rip)
     jmp .Hsse_account_return
 
 .Hsse_account_ant:
     HSE %r13, h_sse_message_start, 13
-    testq %rax, %rax
-    jnz .Hsse_account_ant_start
+    gas_test_jnz q, %rax, .Hsse_account_ant_start
     HSE %r13, h_sse_message_delta, 13
-    testq %rax, %rax
-    jnz .Hsse_account_ant_delta
+    gas_test_jnz q, %rax, .Hsse_account_ant_delta
     HSE %r13, h_sse_message_stop, 12
-    testq %rax, %rax
-    jnz .Hsse_account_ant_stop
+    gas_test_jnz q, %rax, .Hsse_account_ant_stop
     HSE %r13, h_sse_ping, 4
-    testq %rax, %rax
-    jnz .Hsse_account_ant_no_usage
+    gas_test_jnz q, %rax, .Hsse_account_ant_no_usage
     cmpq $1, h_sse_started(%rip)
     jne .Hsse_account_bad
     cmpq $0, h_sse_final_usage(%rip)
     jne .Hsse_account_bad
     HSE %r13, h_sse_block_start, 19
-    testq %rax, %rax
-    jnz .Hsse_account_ant_no_usage
+    gas_test_jnz q, %rax, .Hsse_account_ant_no_usage
     HSE %r13, h_sse_block_delta, 19
-    testq %rax, %rax
-    jnz .Hsse_account_ant_no_usage
+    gas_test_jnz q, %rax, .Hsse_account_ant_no_usage
     HSE %r13, h_sse_block_stop, 18
-    testq %rax, %rax
-    jnz .Hsse_account_ant_no_usage
+    gas_test_jnz q, %rax, .Hsse_account_ant_no_usage
     jmp .Hsse_account_bad
 .Hsse_account_ant_no_usage:
-    testq %r14, %r14
-    jnz .Hsse_account_bad
+    gas_test_jnz q, %r14, .Hsse_account_bad
     jmp .Hsse_account_return
 .Hsse_account_ant_start:
     cmpq $0, h_sse_started(%rip)
@@ -1407,8 +1316,7 @@ h_sse_account_event:
     HSF %r15, h_sse_k_usage, 5
     movq %rax, %r15
     HSN %r15, h_sse_k_input, 12
-    testq %rdx, %rdx
-    jnz .Hsse_account_bad
+    gas_test_jnz q, %rdx, .Hsse_account_bad
     movq $1, h_sse_started(%rip)
     movq $0, h_sse_final_usage(%rip)
     jmp .Hsse_account_return
@@ -1421,15 +1329,13 @@ h_sse_account_event:
     HSF $0, h_sse_k_usage, 5
     movq %rax, %r15
     HSN %r15, h_sse_k_output, 13
-    testq %rdx, %rdx
-    jnz .Hsse_account_return
+    gas_test_jnz q, %rdx, .Hsse_account_return
     HSF $0, h_sse_k_delta, 5
     movq %rax, %r15
     HSF %r15, h_sse_k_stop_reason, 11
     movq %rax, %rdi
     call h_sse_nonempty
-    testq %rax, %rax
-    jz .Hsse_account_return
+    gas_test_jz q, %rax, .Hsse_account_return
     movq $1, h_sse_final_usage(%rip)
     jmp .Hsse_account_return
 .Hsse_account_ant_stop:
@@ -1437,21 +1343,17 @@ h_sse_account_event:
     jne .Hsse_account_bad
     cmpq $1, h_sse_final_usage(%rip)
     jne .Hsse_account_bad
-    testq %r14, %r14
-    jnz .Hsse_account_bad
+    gas_test_jnz q, %r14, .Hsse_account_bad
     movq $1, h_sse_done(%rip)
     jmp .Hsse_account_return
 
 .Hsse_account_responses:
     HSE %r13, h_sse_response_failed, 15
-    testq %rax, %rax
-    jnz .Hsse_account_bad
+    gas_test_jnz q, %rax, .Hsse_account_bad
     HSE %r13, h_sse_response_incomplete, 19
-    testq %rax, %rax
-    jnz .Hsse_account_bad
+    gas_test_jnz q, %rax, .Hsse_account_bad
     HSE %r13, h_sse_response_completed, 18
-    testq %rax, %rax
-    jz .Hsse_account_return
+    gas_test_jz q, %rax, .Hsse_account_return
     cmpq $1, %r14
     jne .Hsse_account_bad
     HSF $0, h_sse_k_usage, 5
@@ -1461,24 +1363,20 @@ h_sse_account_event:
     movq %rax, %r15
     HSF %r15, h_sse_k_status, 6
     HSE %rax, h_sse_completed, 9
-    testq %rax, %rax
-    jz .Hsse_account_bad
+    gas_test_jz q, %rax, .Hsse_account_bad
     HSF %r15, h_sse_k_error, 5
     movq %rax, %rdi
     call h_sse_kind
-    testq %rax, %rax
-    jz .Hsse_account_response_usage
+    gas_test_jz q, %rax, .Hsse_account_response_usage
     cmpq $J_NULL, %rax
     jne .Hsse_account_bad
 .Hsse_account_response_usage:
     HSF %r15, h_sse_k_usage, 5
     movq %rax, %r15
     HSN %r15, h_sse_k_input, 12
-    testq %rdx, %rdx
-    jnz .Hsse_account_bad
+    gas_test_jnz q, %rdx, .Hsse_account_bad
     HSN %r15, h_sse_k_output, 13
-    testq %rdx, %rdx
-    jnz .Hsse_account_bad
+    gas_test_jnz q, %rdx, .Hsse_account_bad
     movq $1, h_sse_final_usage(%rip)
     movq $1, h_sse_done(%rip)
     jmp .Hsse_account_return
@@ -1487,8 +1385,7 @@ h_sse_account_event:
     # Track every observed candidate index, including interleaved candidates.
     # Unknown/excessive indices and data after a candidate finish stay pending.
     HSF $0, h_sse_k_candidates, 10
-    testq %rax, %rax
-    js .Hsse_account_gemini_usage
+    gas_test_js q, %rax, .Hsse_account_gemini_usage
     movq %rax, %r13
     movq %rax, %rdi
     call h_sse_kind
@@ -1507,12 +1404,10 @@ h_sse_account_event:
     cmpq $J_OBJECT, %rax
     jne .Hsse_account_bad
     HSF %r13, h_sse_k_index, 5
-    testq %rax, %rax
-    js .Hsse_account_candidate_zero
+    gas_test_js q, %rax, .Hsse_account_candidate_zero
     movq %rax, %rdi
     call h_sse_uint
-    testq %rdx, %rdx
-    jnz .Hsse_account_bad
+    gas_test_jnz q, %rdx, .Hsse_account_bad
     jmp .Hsse_account_candidate_index
 .Hsse_account_candidate_zero:
     xorl %eax, %eax
@@ -1533,11 +1428,9 @@ h_sse_account_event:
     movq %rax, %rbp
     movq %rax, %rdi
     call h_sse_nonempty
-    testq %rax, %rax
-    jz .Hsse_account_candidate_next
+    gas_test_jz q, %rax, .Hsse_account_candidate_next
     HSE %rbp, h_sse_unspecified, 25
-    testq %rax, %rax
-    jnz .Hsse_account_candidate_next
+    gas_test_jnz q, %rax, .Hsse_account_candidate_next
     movq 8(%rsp), %rax
     orq %rax, h_sse_candidates_finished(%rip)
 .Hsse_account_candidate_next:
@@ -1548,8 +1441,7 @@ h_sse_account_event:
 .Hsse_account_gemini_usage:
     movq $0, h_sse_done(%rip)
     movq h_sse_candidates_seen(%rip), %rax
-    testq %rax, %rax
-    jz .Hsse_account_return
+    gas_test_jz q, %rax, .Hsse_account_return
     cmpq h_sse_candidates_finished(%rip), %rax
     jne .Hsse_account_return
     movq $1, h_sse_done(%rip)
@@ -1558,11 +1450,9 @@ h_sse_account_event:
     HSF $0, h_sse_k_metadata, 13
     movq %rax, %r15
     HSN %r15, h_sse_k_g_prompt, 16
-    testq %rdx, %rdx
-    jnz .Hsse_account_return
+    gas_test_jnz q, %rdx, .Hsse_account_return
     HSN %r15, h_sse_k_g_candidates, 20
-    testq %rdx, %rdx
-    jnz .Hsse_account_return
+    gas_test_jnz q, %rdx, .Hsse_account_return
     movq $1, h_sse_final_usage(%rip)
     jmp .Hsse_account_return
 .Hsse_account_bad:
@@ -1608,14 +1498,12 @@ h_process_sse_line:
     subq $8, %rsp
     movq h_sse_line_len(%rip), %rbx
     leaq h_sse_line(%rip), %r12
-    testq %rbx, %rbx
-    jz .Hsse_blank
+    gas_test_jz q, %rbx, .Hsse_blank
     cmpb $13, -1(%r12,%rbx)
     jne .Hsse_length_ready
     decq %rbx
 .Hsse_length_ready:
-    testq %rbx, %rbx
-    jz .Hsse_blank
+    gas_test_jz q, %rbx, .Hsse_blank
     cmpq $0, h_sse_bad(%rip)
     jne .Hsse_line_done
     # An explicit SSE error event cannot be turned into final usage by data
@@ -1651,8 +1539,7 @@ h_process_sse_line:
     jne .Hsse_line_done
     addq $5, %r12
     subq $5, %rbx
-    testq %rbx, %rbx
-    jz .Hsse_append
+    gas_test_jz q, %rbx, .Hsse_append
     cmpb $32, (%r12)
     jne .Hsse_append
     incq %r12
@@ -1683,8 +1570,7 @@ h_process_sse_line:
     cmpq $0, h_sse_bad(%rip)
     jne .Hsse_reset
     movq h_sse_data_len(%rip), %rsi
-    testq %rsi, %rsi
-    jz .Hsse_reset
+    gas_test_jz q, %rsi, .Hsse_reset
     call h_sse_account_event
     cmpq $0, h_stream_convert(%rip)
     je .Hsse_reset
@@ -1697,8 +1583,7 @@ h_process_sse_line:
     leaq h_sse_converted(%rip), %r8
     movl $H_CAPTURE_MAX, %r9d
     call proto_sse
-    testq %rax, %rax
-    js .Hsse_convert_failed
+    gas_test_js q, %rax, .Hsse_convert_failed
     jz .Hsse_reset
     movq %rax, %rdx
     movq h_proxy_client(%rip), %rdi
@@ -1723,8 +1608,7 @@ h_process_sse_line:
 .type h_observe, @function
 h_observe:
     gas_push rbx, r12, r13
-    movq %rdi, %r12
-    movq %rsi, %r13
+    gas_save_args r12, r13
     cmpq $0, h_is_sse(%rip)
     jne .Hobserve_sse
     cmpq $0, h_capture_bad(%rip)
@@ -1784,8 +1668,7 @@ h_observe:
     movq $1, h_sse_after_cr(%rip)
 .Hobserve_sse_newline:
     call h_process_sse_line
-    testq %rax, %rax
-    js .Hobserve_done
+    gas_test_js q, %rax, .Hobserve_done
     jmp .Hobserve_sse_byte
 .Hobserve_ok:
     xorl %eax, %eax
@@ -1798,11 +1681,9 @@ h_observe:
 h_relay:
     gas_push r12, r13
     subq $8, %rsp
-    movq %rdi, %r12
-    movq %rsi, %r13
+    gas_save_args r12, r13
     call h_observe
-    testq %rax, %rax
-    js .Hrelay_done
+    gas_test_js q, %rax, .Hrelay_done
     cmpq $0, h_do_convert(%rip)
     jne .Hrelay_done
     movq h_proxy_client(%rip), %rdi
@@ -1834,8 +1715,7 @@ h_relay_exact:
     addq %rcx, %rdi
     movq %rbx, %rsi
     call h_relay
-    testq %rax, %rax
-    js .Hrelay_exact_done
+    gas_test_js q, %rax, .Hrelay_exact_done
     addq %rbx, h_read_pos(%rip)
     subq %rbx, h_remaining(%rip)
     jmp .Hrelay_exact_loop
@@ -1858,8 +1738,7 @@ h_forward_line:
     leaq h_line(%rip), %rsi
     movq h_line_len(%rip), %rdx
     call h_send
-    testq %rax, %rax
-    js .Hforward_line_done
+    gas_test_js q, %rax, .Hforward_line_done
     movq h_proxy_client(%rip), %rdi
     leaq h_crlf(%rip), %rsi
     movl $2, %edx
@@ -1904,8 +1783,7 @@ h_stream_error:
     cmpq $0, h_stream_error_sent(%rip)
     jne .Hstream_error_done
     call proto_sse_finished
-    testq %rax, %rax
-    jnz .Hstream_error_done
+    gas_test_jnz q, %rax, .Hstream_error_done
     movq $1, h_stream_error_sent(%rip)
     leaq h_sse_error_chat(%rip), %rsi
     movl $h_sse_error_chat_end-h_sse_error_chat, %edx
@@ -1939,8 +1817,7 @@ h_tunnel:
     leaq h_read_buf(%rip), %rsi
     addq %rcx, %rsi
     call h_send
-    testq %rax, %rax
-    js .Htunnel_done
+    gas_test_js q, %rax, .Htunnel_done
     movl %r12d, 0(%rsp)
     movw $1, 4(%rsp)
     movw $0, 6(%rsp)
@@ -1973,19 +1850,16 @@ h_tunnel:
     syscall
     cmpq $-4, %rax
     je .Htunnel_read
-    testq %rax, %rax
-    js .Htunnel_timeout
+    gas_test_js q, %rax, .Htunnel_timeout
     jz .Htunnel_ok
     movq %rax, %rdx
     movq %r13, %rdi
-    testq %rbx, %rbx
-    jz .Htunnel_send
+    gas_test_jz q, %rbx, .Htunnel_send
     movq %r12, %rdi
 .Htunnel_send:
     leaq h_tunnel_buf(%rip), %rsi
     call h_send
-    testq %rax, %rax
-    js .Htunnel_done
+    gas_test_js q, %rax, .Htunnel_done
 .Htunnel_next:
     incq %rbx
     jmp .Htunnel_each
@@ -2017,98 +1891,64 @@ http_proxy:
     movq %rsi, %r12
     movq %rdx, %r13
     movq %r9, %r14
-    movq $0, AC_USAGE_KNOWN(%r14)
-    movq $0, RQ_UPSTREAM_SENT(%r12)
-    movq $0, RQ_RESP_STARTED(%r12)
-    movq $0, RQ_STATUS(%r12)
+    gas_clear_qwords AC_USAGE_KNOWN(%r14), RQ_UPSTREAM_SENT(%r12), RQ_RESP_STARTED(%r12), RQ_STATUS(%r12)
     movq $-1, h_up_fd(%rip)
-    movq $0, h_capture_len(%rip)
-    movq $0, h_capture_bad(%rip)
-    movq $0, h_is_sse(%rip)
-    movq $0, h_sse_line_len(%rip)
-    movq $0, h_sse_data_len(%rip)
-    movq $0, h_sse_bad(%rip)
-    movq $0, h_sse_error(%rip)
-    movq $0, h_sse_after_cr(%rip)
-    movq $0, h_sse_untrusted(%rip)
-    movq $0, h_sse_done(%rip)
-    movq $0, h_sse_final_usage(%rip)
-    movq $0, h_sse_started(%rip)
-    movq $0, h_sse_candidates_seen(%rip)
-    movq $0, h_sse_candidates_finished(%rip)
-    movq $0, h_do_convert(%rip)
-    movq $0, h_stream_convert(%rip)
-    movq $0, h_stream_error_sent(%rip)
-    movq $0, h_io_errno(%rip)
+    gas_clear_qwords h_capture_len(%rip), h_capture_bad(%rip), h_is_sse(%rip), h_sse_line_len(%rip), h_sse_data_len(%rip), h_sse_bad(%rip), h_sse_error(%rip), h_sse_after_cr(%rip), h_sse_untrusted(%rip), h_sse_done(%rip), h_sse_final_usage(%rip), h_sse_started(%rip), h_sse_candidates_seen(%rip), h_sse_candidates_finished(%rip), h_do_convert(%rip), h_stream_convert(%rip), h_stream_error_sent(%rip), h_io_errno(%rip)
     call h_build_request
-    testq %rax, %rax
-    js .Hproxy_done
+    gas_test_js q, %rax, .Hproxy_done
     movl $41, %eax
     movl $2, %edi
     movl $0x80001, %esi
     xorl %edx, %edx
     syscall
-    testq %rax, %rax
-    js .Hproxy_gateway
+    gas_test_js q, %rax, .Hproxy_gateway
     movq %rax, %r15
     movq %rax, h_up_fd(%rip)
     movq %rax, %rdi
     call h_timeout
-    testq %rax, %rax
-    js .Hproxy_gateway
+    gas_test_js q, %rax, .Hproxy_gateway
     movl $42, %eax
     movq %r15, %rdi
     leaq UP_ADDR(%r13), %rsi
     movl $16, %edx
     syscall
-    testq %rax, %rax
-    js .Hproxy_gateway
+    gas_test_js q, %rax, .Hproxy_gateway
     movq RQ_PRE_SEND(%r12), %rax
-    testq %rax, %rax
-    jz .Hproxy_send_ready
+    gas_test_jz q, %rax, .Hproxy_send_ready
     movq %r14, %rdi
     call *%rax
-    testq %rax, %rax
-    js .Hproxy_storage
+    gas_test_js q, %rax, .Hproxy_storage
 .Hproxy_send_ready:
     movq $1, RQ_UPSTREAM_SENT(%r12)
     movq %r15, %rdi
     leaq h_out(%rip), %rsi
     movq h_out_len(%rip), %rdx
     call h_send
-    testq %rax, %rax
-    js .Hproxy_timeout
+    gas_test_js q, %rax, .Hproxy_timeout
     movq %r15, %rdi
     movq h_proxy_body(%rip), %rsi
     movq h_proxy_body_len(%rip), %rdx
     call h_send
-    testq %rax, %rax
-    js .Hproxy_timeout
+    gas_test_js q, %rax, .Hproxy_timeout
     movq %r15, h_read_fd(%rip)
-    movq $0, h_read_pos(%rip)
-    movq $0, h_read_len(%rip)
-    movq $0, 0(%rsp)
+    gas_clear_qwords h_read_pos(%rip), h_read_len(%rip), 0(%rsp)
 .Hresponse_head:
     incq 0(%rsp)
     cmpq $8, 0(%rsp)
     ja .Hproxy_gateway
-    leaq h_response_head(%rip), %rdi
-    call h_head
-    testq %rax, %rax
-    js .Hproxy_gateway
+    gas_call_addr h_response_head, h_head
+    gas_test_js q, %rax, .Hproxy_gateway
     movq %rax, h_response_head_len(%rip)
     movq %rax, %rdx
     incq %rdx
     leaq h_response_head(%rip), %rsi
-    leaq h_response_copy(%rip), %rdi
-    call a_copy
+    gas_call_addr h_response_copy, a_copy
     leaq h_response_copy(%rip), %rbx
     movq %rbx, %rdi
     movq h_response_head_len(%rip), %rsi
     addq %rbx, %rsi
     call h_split_line
-    testq %rax, %rax
-    jz .Hproxy_gateway
+    gas_test_jz q, %rax, .Hproxy_gateway
     movq %rax, 8(%rsp)
     movq %rbx, %rdi
     call a_strlen
@@ -2149,8 +1989,7 @@ http_proxy:
     leaq h_response_pairs(%rip), %rdx
     movl $1, %ecx
     call h_headers
-    testq %rax, %rax
-    js .Hproxy_gateway
+    gas_test_js q, %rax, .Hproxy_gateway
     cmpl $200, %ebp
     jae .Hresponse_final
     cmpl $101, %ebp
@@ -2167,12 +2006,10 @@ http_proxy:
     leaq h_upgrade_name(%rip), %rdi
     movq h_connection(%rip), %rsi
     call .Hnominated_from
-    testq %rax, %rax
-    jz .Hproxy_gateway
+    gas_test_jz q, %rax, .Hproxy_gateway
 .Hresponse_upgrade_valid:
     movq h_type(%rip), %rdi
-    testq %rdi, %rdi
-    jz .Hresponse_media_done
+    gas_test_jz q, %rdi, .Hresponse_media_done
     leaq h_event_stream(%rip), %rsi
     xorl %ecx, %ecx
 .Hresponse_media_char:
@@ -2189,8 +2026,7 @@ http_proxy:
     cmpq $17, %rcx
     jb .Hresponse_media_char
     movzbl 17(%rdi), %eax
-    testb %al, %al
-    jz .Hresponse_media_sse
+    gas_test_jz b, %al, .Hresponse_media_sse
     gas_je_any b, %al, .Hresponse_media_sse, $59, $32
     cmpb $9, %al
     jne .Hresponse_media_done
@@ -2215,13 +2051,11 @@ http_proxy:
     movq RQ_TARGET(%r12), %rdi
     movq RQ_SOURCE(%r12), %rsi
     call proto_sse_reset
-    testq %rax, %rax
-    js .Hproxy_gateway
+    gas_test_js q, %rax, .Hproxy_gateway
     movq $1, h_do_convert(%rip)
     movq $1, h_stream_convert(%rip)
     call h_stream_headers
-    testq %rax, %rax
-    js .Hproxy_io
+    gas_test_js q, %rax, .Hproxy_io
     jmp .Hresponse_body
 .Hresponse_headers_out:
     movq $1, RQ_RESP_STARTED(%r12)
@@ -2229,8 +2063,7 @@ http_proxy:
     leaq h_response_head(%rip), %rsi
     movq h_response_head_len(%rip), %rdx
     call h_send
-    testq %rax, %rax
-    js .Hproxy_io
+    gas_test_js q, %rax, .Hproxy_io
 .Hresponse_body:
     cmpl $101, %ebp
     jne .Hresponse_no_upgrade
@@ -2247,67 +2080,53 @@ http_proxy:
     cmpq $0, h_te(%rip)
     jne .Hresponse_chunked
     movq h_cl(%rip), %rax
-    testq %rax, %rax
-    js .Hresponse_until_eof
+    gas_test_js q, %rax, .Hresponse_until_eof
     movq %rax, h_remaining(%rip)
     call h_relay_exact
-    testq %rax, %rax
-    js .Hproxy_close
+    gas_test_js q, %rax, .Hproxy_close
     jmp .Hresponse_complete
 .Hresponse_chunked:
     call h_read_line
-    testq %rax, %rax
-    js .Hproxy_gateway
+    gas_test_js q, %rax, .Hproxy_gateway
     call h_chunk_size
-    testq %rax, %rax
-    js .Hproxy_gateway
+    gas_test_js q, %rax, .Hproxy_gateway
     movq %rax, h_remaining(%rip)
     call h_forward_line
-    testq %rax, %rax
-    js .Hproxy_close
+    gas_test_js q, %rax, .Hproxy_close
     cmpq $0, h_remaining(%rip)
     je .Hresponse_trailers
     call h_relay_exact
-    testq %rax, %rax
-    js .Hproxy_close
+    gas_test_js q, %rax, .Hproxy_close
     call h_chunk_crlf
-    testq %rax, %rax
-    js .Hproxy_gateway
+    gas_test_js q, %rax, .Hproxy_gateway
     cmpq $0, h_do_convert(%rip)
     jne .Hresponse_chunked
     movq h_proxy_client(%rip), %rdi
     leaq h_crlf(%rip), %rsi
     movl $2, %edx
     call h_send
-    testq %rax, %rax
-    js .Hproxy_close
+    gas_test_js q, %rax, .Hproxy_close
     jmp .Hresponse_chunked
 .Hresponse_trailers:
     movq $0, 16(%rsp)
 .Hresponse_trailer:
     call h_read_line
-    testq %rax, %rax
-    js .Hproxy_gateway
+    gas_test_js q, %rax, .Hproxy_gateway
     movq %rax, %rbx
     addq %rax, 16(%rsp)
     cmpq $8192, 16(%rsp)
     ja .Hproxy_gateway
-    testq %rax, %rax
-    jz .Hresponse_trailer_forward
+    gas_test_jz q, %rax, .Hresponse_trailer_forward
     call h_trailer
-    testq %rax, %rax
-    js .Hproxy_gateway
+    gas_test_js q, %rax, .Hproxy_gateway
 .Hresponse_trailer_forward:
     call h_forward_line
-    testq %rax, %rax
-    js .Hproxy_close
-    testq %rbx, %rbx
-    jnz .Hresponse_trailer
+    gas_test_js q, %rax, .Hproxy_close
+    gas_test_jnz q, %rbx, .Hresponse_trailer
     jmp .Hresponse_complete
 .Hresponse_until_eof:
     call h_fill
-    testq %rax, %rax
-    js .Hproxy_timeout
+    gas_test_js q, %rax, .Hproxy_timeout
     jz .Hresponse_complete
     movq h_read_pos(%rip), %rcx
     movq h_read_len(%rip), %rbx
@@ -2316,8 +2135,7 @@ http_proxy:
     addq %rcx, %rdi
     movq %rbx, %rsi
     call h_relay
-    testq %rax, %rax
-    js .Hproxy_close
+    gas_test_js q, %rax, .Hproxy_close
     addq %rbx, h_read_pos(%rip)
     jmp .Hresponse_until_eof
 .Hresponse_complete:
@@ -2326,8 +2144,7 @@ http_proxy:
     cmpq $0, h_stream_convert(%rip)
     je .Hresponse_stream_account
     call proto_sse_finished
-    testq %rax, %rax
-    jz .Hproxy_gateway
+    gas_test_jz q, %rax, .Hproxy_gateway
 .Hresponse_stream_account:
     call h_sse_account_finish
     jmp .Hproxy_success
@@ -2335,8 +2152,7 @@ http_proxy:
     cmpq $0, h_capture_bad(%rip)
     jne .Hproxy_success
     movq h_capture_len(%rip), %rsi
-    testq %rsi, %rsi
-    jnz .Hresponse_usage
+    gas_test_jnz q, %rsi, .Hresponse_usage
     cmpq $0, h_do_convert(%rip)
     jne .Hproxy_gateway
     jmp .Hproxy_success
@@ -2354,16 +2170,14 @@ http_proxy:
     leaq h_converted(%rip), %r8
     movl $H_CAPTURE_MAX, %r9d
     call proto_response
-    testq %rax, %rax
-    js .Hproxy_gateway
+    gas_test_js q, %rax, .Hproxy_gateway
     movq %rax, %rcx
     leaq h_converted(%rip), %rdx
     movq RQ_STATUS(%r12), %rsi
     movq h_proxy_client(%rip), %rdi
     movq $1, RQ_RESP_STARTED(%r12)
     call http_reply
-    testq %rax, %rax
-    js .Hproxy_close
+    gas_test_js q, %rax, .Hproxy_close
 .Hproxy_success:
     xorl %eax, %eax
     jmp .Hproxy_close
@@ -2397,8 +2211,7 @@ http_proxy:
     call h_stream_error
 .Hproxy_close_socket:
     movq h_up_fd(%rip), %rdi
-    testq %rdi, %rdi
-    js .Hproxy_closed
+    gas_test_js q, %rdi, .Hproxy_closed
     movl $3, %eax
     syscall
     movq $-1, h_up_fd(%rip)

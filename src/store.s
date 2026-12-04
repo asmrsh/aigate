@@ -1,6 +1,11 @@
 # Persistent API keys and integer billing; Linux x86_64, SysV ABI, zero libc.
 # Journal v1: fixed 256-byte records; SHA-256 covers the first 224 bytes.
 # Locking uses a fresh open file description per transaction, including after fork.
+.include "asmr-reuse/gas-macros/gas_call_addr.inc"
+.include "asmr-reuse/gas-macros/gas_index_addr.inc"
+.include "asmr-reuse/gas-macros/gas_save_args.inc"
+.include "asmr-reuse/gas-macros/gas_test_js.inc"
+.include "asmr-reuse/gas-macros/gas_test_jz.inc"
 .include "asmr-reuse/linux/linux_syscall1.inc"
 .include "asmr-reuse/linux/linux_syscall2.inc"
 .include "include/asm.inc"
@@ -83,8 +88,7 @@ store_init:
     movq $83, %rax
     movq $0700, %rsi
     syscall
-    testq %rax, %rax
-    jz .Lsi_open
+    gas_test_jz q, %rax, .Lsi_open
     cmpq $-17, %rax
     jne .Lsi_done
 .Lsi_open:
@@ -93,23 +97,19 @@ store_init:
     movq $0xb0000, %rsi
     xorq %rdx, %rdx
     syscall
-    testq %rax, %rax
-    js .Lsi_done
+    gas_test_js q, %rax, .Lsi_done
     movq %rax, %rbx
     linux_syscall2 $91, %rbx, $0700
-    testq %rax, %rax
-    js .Lsi_close_new
+    gas_test_js q, %rax, .Lsi_close_new
     movq st_dirfd(%rip), %rdi
-    testq %rdi, %rdi
-    js .Lsi_set
+    gas_test_js q, %rdi, .Lsi_set
     movq $3, %rax
     syscall
 .Lsi_set:
     movq %rbx, st_dirfd(%rip)
     xorq %rdi, %rdi
     call st_begin
-    testq %rax, %rax
-    js .Lsi_done
+    gas_test_js q, %rax, .Lsi_done
     xorq %rax, %rax
     call st_end
     jmp .Lsi_done
@@ -130,8 +130,7 @@ st_begin:
 .Lsb_mutex:
     movl $1, %eax
     xchgq %rax, st_busy(%rip) # asff: allow (atomic acquisition of the journal mutex)
-    testq %rax, %rax
-    jz .Lsb_locked
+    gas_test_jz q, %rax, .Lsb_locked
     movq $24, %rax
     syscall
     jmp .Lsb_mutex
@@ -139,22 +138,19 @@ st_begin:
     movq %r12, st_query(%rip)
     movq $0, st_match_type(%rip)
     movq st_dirfd(%rip), %rdi
-    testq %rdi, %rdi
-    js .Lsb_invalid
+    gas_test_js q, %rdi, .Lsb_invalid
     movq $257, %rax
     leaq st_filename(%rip), %rsi
     movq $0xa0842, %rdx
     movq $0600, %r10
     syscall
-    testq %rax, %rax
-    js .Lsb_fail
+    gas_test_js q, %rax, .Lsb_fail
     movq %rax, st_fd(%rip)
     movq %rax, %rdi
     movq $5, %rax
     movq %rsp, %rsi
     syscall
-    testq %rax, %rax
-    js .Lsb_fail
+    gas_test_js q, %rax, .Lsb_fail
     movl 24(%rsp), %eax
     andl $0xf000, %eax
     cmpl $0x8000, %eax
@@ -166,17 +162,14 @@ st_begin:
     cmpl 28(%rsp), %eax
     jne .Lsb_invalid
     linux_syscall2 $91, st_fd(%rip), $0600
-    testq %rax, %rax
-    js .Lsb_fail
+    gas_test_js q, %rax, .Lsb_fail
 .Lsb_flock:
     linux_syscall2 $73, st_fd(%rip), $2
     cmpq $-4, %rax
     je .Lsb_flock
-    testq %rax, %rax
-    js .Lsb_fail
+    gas_test_js q, %rax, .Lsb_fail
     linux_syscall1 $74, st_dirfd(%rip)
-    testq %rax, %rax
-    js .Lsb_fail
+    gas_test_js q, %rax, .Lsb_fail
     leaq st_table(%rip), %rdi
     movq $(ST_MAX*K_SIZE/8), %rcx
     xorq %rax, %rax
@@ -190,8 +183,7 @@ st_begin:
     st_record_io
     cmpq $-4, %rax
     je .Lsb_read
-    testq %rax, %rax
-    js .Lsb_fail
+    gas_test_js q, %rax, .Lsb_fail
     jz .Lsb_eof
     addq %rax, %rbx
     cmpq $256, %rbx
@@ -207,17 +199,14 @@ st_begin:
     leaq st_digest(%rip), %rdi
     leaq st_record+224(%rip), %rsi
     call st_equal32
-    testq %rax, %rax
-    jz .Lsb_corrupt
+    gas_test_jz q, %rax, .Lsb_corrupt
     call st_apply
-    testq %rax, %rax
-    js .Lsb_corrupt
+    gas_test_js q, %rax, .Lsb_corrupt
     call st_remember_billing
     incq st_seq(%rip)
     addq $256, st_bytes(%rip)
     movq st_query(%rip), %rax
-    testq %rax, %rax
-    jz .Lsb_next
+    gas_test_jz q, %rax, .Lsb_next
     cmpq st_record+R_REQ(%rip), %rax
     jne .Lsb_next
     movq st_record+R_TYPE(%rip), %rax
@@ -230,14 +219,11 @@ st_begin:
     rep movsq
     jmp .Lsb_next
 .Lsb_eof:
-    testq %rbx, %rbx
-    jz .Lsb_ok
+    gas_test_jz q, %rbx, .Lsb_ok
     linux_syscall2 $77, st_fd(%rip), st_bytes(%rip)
-    testq %rax, %rax
-    js .Lsb_fail
+    gas_test_js q, %rax, .Lsb_fail
     call st_sync
-    testq %rax, %rax
-    js .Lsb_fail
+    gas_test_js q, %rax, .Lsb_fail
 .Lsb_ok:
     xorq %rax, %rax
     jmp .Lsb_return
@@ -262,9 +248,7 @@ st_remember_billing:
     jne .Lrb_done
 .Lrb_keep:
     movq st_log_next(%rip), %rax
-    shlq $8, %rax
-    leaq st_log_records(%rip), %rdi
-    addq %rax, %rdi
+    gas_index_addr st_log_records, $8, %rax, %rdi
     leaq st_record(%rip), %rsi
     movl $32, %ecx
     rep movsq
@@ -280,8 +264,7 @@ st_remember_billing:
 st_end:
     pushq %rax
     movq st_fd(%rip), %rdi
-    testq %rdi, %rdi
-    js .Lse_unlock
+    gas_test_js q, %rdi, .Lse_unlock
     movq $3, %rax
     syscall
     movq $-1, st_fd(%rip)
@@ -330,8 +313,7 @@ st_apply:
     cmpq $R_CREATE, %r8
     je .Lsa_create
     call st_slot
-    testq %rax, %rax
-    jz .Lsa_bad
+    gas_test_jz q, %rax, .Lsa_bad
     movq %rax, %rbx
     cmpq $R_REVOKE, %r8
     je .Lsa_revoke
@@ -350,8 +332,7 @@ st_apply:
     cmpq $R_CHARGE, %r8
     jne .Lsa_bad
     movq st_record+R_AMOUNT(%rip), %rax
-    testq %rax, %rax
-    js .Lsa_bad
+    gas_test_js q, %rax, .Lsa_bad
     subq %rax, K_BAL(%rbx)
     jo .Lsa_bad
     addq %rax, K_CHARGED(%rbx)
@@ -394,12 +375,10 @@ st_apply:
     jle .Lsa_bad
     movq %rax, K_BAL(%rbx)
     movq st_record+64(%rip), %rax
-    testq %rax, %rax
-    js .Lsa_bad
+    gas_test_js q, %rax, .Lsa_bad
     movq %rax, K_RPM(%rbx)
     movq st_record+72(%rip), %rax
-    testq %rax, %rax
-    js .Lsa_bad
+    gas_test_js q, %rax, .Lsa_bad
     movq %rax, K_EXP(%rbx)
     leaq st_record+80(%rip), %rsi
     leaq K_HASH(%rbx), %rdi
@@ -463,8 +442,7 @@ st_apply:
     jz .Lsa_bad
     leaq st_record+R_DATA(%rip), %rdi
     call st_models_validate
-    testq %rax, %rax
-    js .Lsa_bad
+    gas_test_js q, %rax, .Lsa_bad
     leaq st_record+R_DATA(%rip), %rsi
     leaq K_MODELS(%rbx), %rdi
     movl $20, %ecx
@@ -480,9 +458,7 @@ st_apply:
 
 # rdi=type,rsi=key,r dx=amount -> zeroed record with sequence and timestamp.
 st_new_record:
-    movq %rdi, %r8
-    movq %rsi, %r9
-    movq %rdx, %r10
+    gas_save_args r8, r9, r10
     leaq st_record(%rip), %rdi
     xorq %rax, %rax
     movq $32, %rcx
@@ -515,15 +491,13 @@ st_append:
     xorq %rsi, %rsi
     movq $2, %rdx
     syscall
-    testq %rax, %rax
-    js .Lap_done
+    gas_test_js q, %rax, .Lap_done
     xorq %rbx, %rbx
 .Lap_write:
     st_record_io 1
     cmpq $-4, %rax
     je .Lap_write
-    testq %rax, %rax
-    js .Lap_done
+    gas_test_js q, %rax, .Lap_done
     jz .Lap_zero
     addq %rax, %rbx
     cmpq $256, %rbx
@@ -541,8 +515,7 @@ st_name_length:
     xorq %rax, %rax
 .Lnl_next:
     movzbl (%rdi,%rax), %edx
-    testl %edx, %edx
-    jz .Lnl_done
+    gas_test_jz l, %edx, .Lnl_done
     cmpq $47, %rax
     jae .Lnl_bad
     incl %eax
@@ -593,8 +566,7 @@ st_name_length:
     jnz .Lnl_cont
     jmp .Lnl_next
 .Lnl_done:
-    testq %rax, %rax
-    jz .Lnl_bad
+    gas_test_jz q, %rax, .Lnl_bad
     ret
 .Lnl_bad:
     movq $-22, %rax
@@ -605,25 +577,18 @@ st_name_length:
 store_key_create:
     gas_push rbx, r12, r13, r14, r15
     subq $16, %rsp
-    movq %rdi, %r12
-    movq %rsi, %r13
-    movq %rdx, %r14
-    movq %rcx, %r15
+    gas_save_args r12, r13, r14, r15
     movq %r8, (%rsp)
     testq %r13, %r13
     jle .Lkc_invalid
-    testq %r14, %r14
-    js .Lkc_invalid
-    testq %r15, %r15
-    js .Lkc_invalid
+    gas_test_js q, %r14, .Lkc_invalid
+    gas_test_js q, %r15, .Lkc_invalid
     call st_name_length
-    testq %rax, %rax
-    js .Lkc_done
+    gas_test_js q, %rax, .Lkc_done
     movq %rax, 8(%rsp)
     xorq %rdi, %rdi
     call st_begin
-    testq %rax, %rax
-    js .Lkc_done
+    gas_test_js q, %rax, .Lkc_done
     cmpq $ST_MAX, st_count(%rip)
     jae .Lkc_full
     xorq %rbx, %rbx
@@ -677,8 +642,7 @@ store_key_create:
     movq 8(%rsp), %rcx
     rep movsb
     call st_append
-    testq %rax, %rax
-    js .Lkc_end
+    gas_test_js q, %rax, .Lkc_end
     leaq st_plain(%rip), %rsi
     movq (%rsp), %rdi
     movq $68, %rcx
@@ -712,12 +676,10 @@ store_key_revoke:
     movq %rdi, %rbx
     xorq %rdi, %rdi
     call st_begin
-    testq %rax, %rax
-    js .Lkr_done
+    gas_test_js q, %rax, .Lkr_done
     movq %rbx, %rdi
     call st_slot
-    testq %rax, %rax
-    jz .Lkr_missing
+    gas_test_jz q, %rax, .Lkr_missing
     cmpq $0, K_ACTIVE(%rax)
     je .Lkr_already
     movq $R_REVOKE, %rdi
@@ -742,18 +704,15 @@ store_key_revoke:
 store_set_permissions:
     gas_push rbx, r12
     subq $8, %rsp
-    movq %rdi, %rbx
-    movq %rsi, %r12
+    gas_save_args rbx, r12
     cmpq $1, %r12
     ja .Lsp_invalid
     xorq %rdi, %rdi
     call st_begin
-    testq %rax, %rax
-    js .Lsp_done
+    gas_test_js q, %rax, .Lsp_done
     movq %rbx, %rdi
     call st_slot
-    testq %rax, %rax
-    jz .Lsp_missing
+    gas_test_jz q, %rax, .Lsp_missing
     movq K_ACTIVE(%rax), %rax
     testq $1, %rax
     jz .Lsp_revoked
@@ -790,12 +749,10 @@ store_permissions:
     movq %rdi, %rbx
     xorq %rdi, %rdi
     call st_begin
-    testq %rax, %rax
-    js .Lpg_done
+    gas_test_js q, %rax, .Lpg_done
     movq %rbx, %rdi
     call st_slot
-    testq %rax, %rax
-    jz .Lpg_missing
+    gas_test_jz q, %rax, .Lpg_missing
     movq K_ACTIVE(%rax), %rax
     testq $1, %rax
     jz .Lpg_revoked
@@ -822,8 +779,7 @@ st_model_find:
     xorl %ecx, %ecx
 .Lmf_length:
     movzbl (%r8,%rcx), %eax
-    testl %eax, %eax
-    jz .Lmf_compare
+    gas_test_jz l, %eax, .Lmf_compare
     cmpb $',', %al
     je .Lmf_compare
     incq %rcx
@@ -864,8 +820,7 @@ st_models_validate:
     cmpq $160, %rax
     jae .Lmv_bad
     movzbl (%rbx,%rax), %edx
-    testl %edx, %edx
-    jz .Lmv_end
+    gas_test_jz l, %edx, .Lmv_end
     cmpb $',', %dl
     je .Lmv_comma
     cmpb $33, %dl
@@ -877,25 +832,21 @@ st_models_validate:
     ja .Lmv_bad
     jmp .Lmv_next
 .Lmv_comma:
-    testq %rcx, %rcx
-    jz .Lmv_bad
+    gas_test_jz q, %rcx, .Lmv_bad
     xorl %ecx, %ecx
 .Lmv_next:
     incq %rax
     jmp .Lmv_scan
 .Lmv_end:
-    testq %rax, %rax
-    jz .Lmv_done
-    testq %rcx, %rcx
-    jz .Lmv_bad
+    gas_test_jz q, %rax, .Lmv_done
+    gas_test_jz q, %rcx, .Lmv_bad
     movq %rax, %r12
     movq %rbx, %r13
 .Lmv_entry:
     xorl %edx, %edx
 .Lmv_length:
     movzbl (%r13,%rdx), %eax
-    testl %eax, %eax
-    jz .Lmv_unique
+    gas_test_jz l, %eax, .Lmv_unique
     cmpb $',', %al
     je .Lmv_unique
     incq %rdx
@@ -923,21 +874,17 @@ st_models_validate:
 .globl store_set_models
 store_set_models:
     gas_push rbx, r12, r13
-    movq %rdi, %rbx
-    movq %rsi, %r12
+    gas_save_args rbx, r12
     movq %rsi, %rdi
     call st_models_validate
-    testq %rax, %rax
-    js .Lsm_done
+    gas_test_js q, %rax, .Lsm_done
     movq %rax, %r13
     xorl %edi, %edi
     call st_begin
-    testq %rax, %rax
-    js .Lsm_done
+    gas_test_js q, %rax, .Lsm_done
     movq %rbx, %rdi
     call st_slot
-    testq %rax, %rax
-    jz .Lsm_missing
+    gas_test_jz q, %rax, .Lsm_missing
     testq $1, K_ACTIVE(%rax)
     jz .Lsm_denied
     leaq K_MODELS(%rax), %rdi
@@ -975,12 +922,10 @@ store_models_restricted:
     movq %rdi, %rbx
     xorl %edi, %edi
     call st_begin
-    testq %rax, %rax
-    js .Lmr_done
+    gas_test_js q, %rax, .Lmr_done
     movq %rbx, %rdi
     call st_slot
-    testq %rax, %rax
-    jz .Lmr_missing
+    gas_test_jz q, %rax, .Lmr_missing
     testq $1, K_ACTIVE(%rax)
     jz .Lmr_denied
     cmpb $0, K_MODELS(%rax)
@@ -1002,23 +947,19 @@ store_models_restricted:
 store_check_model:
     gas_push rbx, r12
     subq $8, %rsp
-    movq %rdi, %rbx
-    movq %rsi, %r12
+    gas_save_args rbx, r12
     xorl %edi, %edi
     call st_begin
-    testq %rax, %rax
-    js .Lcm_done
+    gas_test_js q, %rax, .Lcm_done
     movq %rbx, %rdi
     call st_slot
-    testq %rax, %rax
-    jz .Lcm_missing
+    gas_test_jz q, %rax, .Lcm_missing
     testq $1, K_ACTIVE(%rax)
     jz .Lcm_denied
     movq %rax, %rbx
     cmpb $0, K_MODELS(%rbx)
     je .Lcm_allowed
-    testq %r12, %r12
-    jz .Lcm_denied
+    gas_test_jz q, %r12, .Lcm_denied
     xorl %edx, %edx
 .Lcm_length:
     cmpq $63, %rdx
@@ -1028,13 +969,11 @@ store_check_model:
     incq %rdx
     jmp .Lcm_length
 .Lcm_find:
-    testq %rdx, %rdx
-    jz .Lcm_denied
+    gas_test_jz q, %rdx, .Lcm_denied
     leaq K_MODELS(%rbx), %rdi
     movq %r12, %rsi
     call st_model_find
-    testq %rax, %rax
-    jz .Lcm_denied
+    gas_test_jz q, %rax, .Lcm_denied
 .Lcm_allowed:
     xorl %eax, %eax
     jmp .Lcm_end
@@ -1054,18 +993,15 @@ store_check_model:
 store_credit:
     gas_push rbx, r12
     subq $8, %rsp
-    movq %rdi, %rbx
-    movq %rsi, %r12
+    gas_save_args rbx, r12
     testq %r12, %r12
     jle .Lcr_invalid
     xorq %rdi, %rdi
     call st_begin
-    testq %rax, %rax
-    js .Lcr_done
+    gas_test_js q, %rax, .Lcr_done
     movq %rbx, %rdi
     call st_slot
-    testq %rax, %rax
-    jz .Lcr_missing
+    gas_test_jz q, %rax, .Lcr_missing
     movq K_BAL(%rax), %rax
     addq %r12, %rax
     jo .Lcr_overflow
@@ -1108,8 +1044,7 @@ store_identify:
     jne .Lau_denied
     xorq %rdi, %rdi
     call st_begin
-    testq %rax, %rax
-    js .Lau_done
+    gas_test_js q, %rax, .Lau_done
     movq %r12, %rdi
     movq $67, %rsi
     leaq st_digest(%rip), %rdx
@@ -1117,8 +1052,7 @@ store_identify:
     leaq st_table(%rip), %rbx
     movq st_count(%rip), %r12
 .Lau_find:
-    testq %r12, %r12
-    jz .Lau_deny_end
+    gas_test_jz q, %r12, .Lau_deny_end
     leaq st_digest(%rip), %rdi
     leaq K_HASH(%rbx), %rsi
     call st_equal32
@@ -1138,8 +1072,7 @@ store_identify:
     movq $201, %rax
     xorq %rdi, %rdi
     syscall
-    testq %rax, %rax
-    js .Lau_end
+    gas_test_js q, %rax, .Lau_end
     cmpq $0, K_EXP(%rbx)
     je .Lau_rpm
     cmpq K_EXP(%rbx), %rax
@@ -1164,8 +1097,7 @@ store_identify:
     xorq %rdx, %rdx
     call st_new_record
     call st_append
-    testq %rax, %rax
-    js .Lau_end
+    gas_test_js q, %rax, .Lau_end
     movq %r13, %rax
     jmp .Lau_end
 .Lau_identified:
@@ -1195,11 +1127,9 @@ st_calculate:
     xorq %rcx, %rcx
 .Lcalc_product:
     movq AC_INPUT(%rdi,%rcx,8), %rax
-    testq %rax, %rax
-    js .Lcalc_bad
+    gas_test_js q, %rax, .Lcalc_bad
     movq AC_INPUT_RATE(%rdi,%rcx,8), %rsi
-    testq %rsi, %rsi
-    js .Lcalc_bad
+    gas_test_js q, %rsi, .Lcalc_bad
     mulq %rsi
     addq %rax, %r8
     adcq %rdx, %r9
@@ -1218,11 +1148,9 @@ st_calculate:
     movq %r9, %rdx
     movq $1000000, %rsi
     divq %rsi
-    testq %rax, %rax
-    js .Lcalc_overflow
+    gas_test_js q, %rax, .Lcalc_overflow
     movq AC_FLAT_COST(%rdi), %rdx
-    testq %rdx, %rdx
-    js .Lcalc_bad
+    gas_test_js q, %rdx, .Lcalc_bad
     addq %rdx, %rax
     jo .Lcalc_overflow
     ret
@@ -1247,8 +1175,7 @@ store_intent:
     movl $R_INTENT, %esi
 .Lch_common:
     gas_push rbx, r12, r13, r14, r15
-    movq %rdi, %r12
-    movq %rsi, %r14
+    gas_save_args r12, r14
     cmpq $1, AC_USAGE_KNOWN(%r12)
     ja .Lch_invalid
     cmpq $R_INTENT, %r14
@@ -1284,19 +1211,16 @@ store_intent:
 .Lch_begin:
     movq AC_REQUEST_ID(%r12), %rdi
     call st_begin
-    testq %rax, %rax
-    js .Lch_done
+    gas_test_js q, %rax, .Lch_done
     movq AC_KEY_ID(%r12), %rdi
     call st_slot
-    testq %rax, %rax
-    jz .Lch_missing
+    gas_test_jz q, %rax, .Lch_missing
     movq %rax, %rbx
     cmpq $0, AC_USAGE_KNOWN(%r12)
     je .Lch_pending
     movq %r12, %rdi
     call st_calculate
-    testq %rax, %rax
-    js .Lch_end
+    gas_test_js q, %rax, .Lch_end
     movq %rax, %r13
     movq %rax, AC_COST(%r12)
     movq $R_CHARGE, %r14
@@ -1310,8 +1234,7 @@ store_intent:
 .Lch_dedup:
     xorq %r15, %r15
     movq st_match_type(%rip), %rax
-    testq %rax, %rax
-    jz .Lch_validate
+    gas_test_jz q, %rax, .Lch_validate
     movq AC_KEY_ID(%r12), %rdx
     cmpq st_match+R_KEY(%rip), %rdx
     jne .Lch_conflict
@@ -1382,8 +1305,7 @@ store_intent:
     call st_end
     jmp .Lch_done
 .Lch_random_fail:
-    testq %rax, %rax
-    js .Lch_done
+    gas_test_js q, %rax, .Lch_done
     movq $-5, %rax
     jmp .Lch_done
 .Lch_invalid:
@@ -1416,8 +1338,7 @@ st_text:
     movq %rdi, %rbx
 .Ljt_loop:
     movzbl (%rbx), %edi
-    testl %edi, %edi
-    jz .Ljt_done
+    gas_test_jz l, %edi, .Ljt_done
     call st_char
     incq %rbx
     jmp .Ljt_loop
@@ -1444,8 +1365,7 @@ st_string:
     call st_char
 .Ljs_loop:
     movzbl (%rbx), %r12d
-    testl %r12d, %r12d
-    jz .Ljs_end
+    gas_test_jz l, %r12d, .Ljs_end
     cmpl $32, %r12d
     jb .Ljs_control
     cmpl $'"', %r12d
@@ -1457,8 +1377,7 @@ st_string:
     call st_char
     jmp .Ljs_emit
 .Ljs_control:
-    leaq st_j_escape(%rip), %rdi
-    call st_text
+    gas_call_addr st_j_escape, st_text
     movl %r12d, %eax
     shrl $4, %eax
     leaq st_hex(%rip), %rdx
@@ -1480,8 +1399,7 @@ st_string:
     ret
 st_json_finish:
     movq st_err(%rip), %rax
-    testq %rax, %rax
-    js .Ljf_done
+    gas_test_js q, %rax, .Ljf_done
     movq st_len(%rip), %rax
     cmpq st_cap(%rip), %rax
     jae .Ljf_done
@@ -1513,28 +1431,24 @@ st_emit_key:
     pushq %rbx
     movq %rdi, %rbx
     st_emit_number st_j_id, K_ID
-    leaq st_j_name(%rip), %rdi
-    call st_text
+    gas_call_addr st_j_name, st_text
     leaq K_NAME(%rbx), %rdi
     call st_string
-    leaq st_j_active(%rip), %rdi
-    call st_text
+    gas_call_addr st_j_active, st_text
     leaq st_j_false(%rip), %rdi
     cmpq $0, K_ACTIVE(%rbx)
     je .Ljk_active
     leaq st_j_true(%rip), %rdi
 .Ljk_active:
     call st_text
-    leaq st_j_passthrough(%rip), %rdi
-    call st_text
+    gas_call_addr st_j_passthrough, st_text
     leaq st_j_false(%rip), %rdi
     testq $2, K_ACTIVE(%rbx)
     jz .Ljk_permissions
     leaq st_j_true(%rip), %rdi
 .Ljk_permissions:
     call st_text
-    leaq st_j_models(%rip), %rdi
-    call st_text
+    gas_call_addr st_j_models, st_text
     leaq K_MODELS(%rbx), %rdi
     call st_emit_models
     st_emit_number st_j_balance, K_BAL, st_sint
@@ -1561,8 +1475,7 @@ st_emit_models:
     call st_char
 .Lem_byte:
     movzbl (%rbx), %r12d
-    testl %r12d, %r12d
-    jz .Lem_close
+    gas_test_jz l, %r12d, .Lem_close
     cmpl $',', %r12d
     je .Lem_close
     cmpl $'"', %r12d
@@ -1596,12 +1509,10 @@ st_emit_models:
 .globl store_list
 store_list:
     gas_push rbx, r12, r13
-    movq %rdi, %r12
-    movq %rsi, %r13
+    gas_save_args r12, r13
     xorq %rdi, %rdi
     call st_begin
-    testq %rax, %rax
-    js .Lls_done
+    gas_test_js q, %rax, .Lls_done
     movq %r12, %rdi
     movq %r13, %rsi
     call st_json_begin
@@ -1613,8 +1524,7 @@ store_list:
 .Lls_loop:
     cmpq %r13, %rbx
     jae .Lls_finish
-    testq %rbx, %rbx
-    jz .Lls_item
+    gas_test_jz q, %rbx, .Lls_item
     movq $',', %rdi
     call st_char
 .Lls_item:
@@ -1636,17 +1546,13 @@ store_list:
 .globl store_usage_key
 store_usage_key:
     gas_push rbx, r12, r13
-    movq %rdi, %rbx
-    movq %rsi, %r12
-    movq %rdx, %r13
+    gas_save_args rbx, r12, r13
     xorq %rdi, %rdi
     call st_begin
-    testq %rax, %rax
-    js .Luk_done
+    gas_test_js q, %rax, .Luk_done
     movq %rbx, %rdi
     call st_slot
-    testq %rax, %rax
-    jz .Luk_missing
+    gas_test_jz q, %rax, .Luk_missing
     movq %rax, %rbx
     movq %r12, %rdi
     movq %r13, %rsi
@@ -1666,12 +1572,10 @@ store_usage_key:
 .globl store_usage
 store_usage:
     gas_push rbx, r12, r13
-    movq %rdi, %r12
-    movq %rsi, %r13
+    gas_save_args r12, r13
     xorq %rdi, %rdi
     call st_begin
-    testq %rax, %rax
-    js .Lus_done
+    gas_test_js q, %rax, .Lus_done
     leaq st_totals(%rip), %rdi
     xorq %rax, %rax
     movq $(K_SIZE/8), %rcx
@@ -1680,8 +1584,7 @@ store_usage:
     leaq st_totals(%rip), %r9
     movq st_count(%rip), %rbx
 .Lus_key:
-    testq %rbx, %rbx
-    jz .Lus_emit
+    gas_test_jz q, %rbx, .Lus_emit
     xorq %rcx, %rcx
 .Lus_sum:
     movq K_REQUESTS(%r8,%rcx,8), %rax
@@ -1697,12 +1600,10 @@ store_usage:
     movq %r12, %rdi
     movq %r13, %rsi
     call st_json_begin
-    leaq st_j_keys(%rip), %rdi
-    call st_text
+    gas_call_addr st_j_keys, st_text
     movq st_count(%rip), %rdi
     call st_uint
-    leaq st_totals(%rip), %rdi
-    call st_emit_stats
+    gas_call_addr st_totals, st_emit_stats
     movq $'}', %rdi
     call st_char
     call st_json_finish
@@ -1722,12 +1623,10 @@ store_usage:
 .globl store_log
 store_log:
     gas_push rbx, r12, r13, r14, r15
-    movq %rdi, %r12
-    movq %rsi, %r13
+    gas_save_args r12, r13
     xorl %edi, %edi
     call st_begin
-    testq %rax, %rax
-    js .Llg_done
+    gas_test_js q, %rax, .Llg_done
     movq %r12, %rdi
     movq %r13, %rsi
     call st_json_begin
@@ -1743,15 +1642,12 @@ store_log:
 .Llg_loop:
     cmpq %r14, %rbx
     jae .Llg_finish
-    testq %rbx, %rbx
-    jz .Llg_item
+    gas_test_jz q, %rbx, .Llg_item
     movl $',', %edi
     call st_char
 .Llg_item:
     movq %r15, %rax
-    shlq $8, %rax
-    leaq st_log_records(%rip), %rdi
-    addq %rax, %rdi
+    gas_index_addr st_log_records, $8, %rax, %rdi
     call st_emit_log
     incq %r15
     andq $63, %r15
@@ -1769,8 +1665,7 @@ store_log:
 st_emit_log:
     gas_push rbx, r12, r13
     movq %rdi, %rbx
-    leaq st_l_type(%rip), %rdi
-    call st_text
+    gas_call_addr st_l_type, st_text
     leaq st_l_pending(%rip), %rdi
     cmpq $R_PENDING, R_TYPE(%rbx)
     je .Lel_type
@@ -1783,8 +1678,7 @@ st_emit_log:
     st_emit_number st_l_request, R_REQ, st_uint
     movl $'"', %edi
     call st_char
-    leaq st_l_known(%rip), %rdi
-    call st_text
+    gas_call_addr st_l_known, st_text
     leaq st_j_false(%rip), %rdi
     cmpq $0, R_DATA+AC_USAGE_KNOWN(%rbx)
     je .Lel_known
@@ -1804,8 +1698,7 @@ st_emit_log:
     addq $8, %r12
     decq %r13
     jnz .Lel_fields
-    leaq st_l_cost(%rip), %rdi
-    call st_text
+    gas_call_addr st_l_cost, st_text
     movq R_DATA+AC_COST(%rbx), %rdi
     call st_sint
     movl $'}', %edi

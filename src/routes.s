@@ -1,3 +1,7 @@
+.include "asmr-reuse/gas-macros/gas_call_addr.inc"
+.include "asmr-reuse/gas-macros/gas_index_addr.inc"
+.include "asmr-reuse/gas-macros/gas_test_js.inc"
+.include "asmr-reuse/gas-macros/gas_test_jz.inc"
 .include "include/asm.inc"
 .include "include/aigate.inc"
 .include "include/config.inc"
@@ -25,8 +29,7 @@ gateway_handle:
     movq %r12, %rdi
     movq %rbx, %rsi
     call http_receive
-    testq %rax, %rax
-    js .Lroute_receive_error
+    gas_test_js q, %rax, .Lroute_receive_error
     a_eq_arg RQ_PATH(%rbx), path_health
     jne .Lroute_health
     movq RQ_PATH(%rbx), %rdi
@@ -54,13 +57,11 @@ gateway_handle:
     je .Lroute_no_credit
     cmpq $-11, %rax
     je .Lroute_ratelimit
-    testq %rax, %rax
-    js .Lroute_storage
+    gas_test_js q, %rax, .Lroute_storage
     movq %rax, route_ac+AC_KEY_ID(%rip)
     leaq route_ac+AC_REQUEST_ID(%rip), %rdi
     call a_random_id
-    testq %rax, %rax
-    js .Lroute_storage
+    gas_test_js q, %rax, .Lroute_storage
     a_eq_arg RQ_PATH(%rbx), path_usage
     jne .Lroute_usage
     a_eq_arg RQ_PATH(%rbx), path_models
@@ -75,8 +76,7 @@ gateway_handle:
     a_check_keys a_prefix, RQ_PATH(%rbx), path_passthrough, .Lroute_json_body
     movq route_ac+AC_KEY_ID(%rip), %rdi
     call store_permissions
-    testq %rax, %rax
-    js .Lroute_storage
+    gas_test_js q, %rax, .Lroute_storage
     testq $1, %rax
     je .Lroute_forbidden
     movq RQ_PATH(%rbx), %rsi
@@ -85,8 +85,7 @@ gateway_handle:
     xorl %ecx, %ecx
 .Lroute_provider_copy:
     movb (%rsi,%rcx), %al
-    testb %al, %al
-    je .Lroute_notfound
+    gas_test_jz b, %al, .Lroute_notfound
     cmpb $47, %al
     je .Lroute_provider_done
     cmpq $31, %rcx
@@ -99,23 +98,20 @@ gateway_handle:
     leaq (%rsi,%rcx), %r14
     movq %r14, RQ_FORWARD_PATH(%rbx)
     call config_find_up
-    testq %rax, %rax
-    js .Lroute_notfound
+    gas_test_js q, %rax, .Lroute_notfound
     movq %rax, route_up_index(%rip)
     movq $1, route_native(%rip)
     jmp .Lroute_select
 .Lroute_json_body:
     call route_parse_gemini_path
-    testq %rax, %rax
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
     jne .Lroute_inspect_gemini
     call route_standard_allowed
     testq %rax, %rax
     jne .Lroute_inspect_body
     movq route_ac+AC_KEY_ID(%rip), %rdi
     call store_permissions
-    testq %rax, %rax
-    js .Lroute_storage
+    gas_test_js q, %rax, .Lroute_storage
     testq $1, %rax
     je .Lroute_forbidden
     movq $1, route_native(%rip)
@@ -124,23 +120,18 @@ gateway_handle:
     cmpq $0, RQ_BODY_LEN(%rbx)
     je .Lroute_badrequest
     movq RQ_CONTENT_TYPE(%rbx), %rdi
-    testq %rdi, %rdi
-    je .Lroute_badrequest
+    gas_test_jz q, %rdi, .Lroute_badrequest
     leaq type_json(%rip), %rsi
     call a_prefix
-    testq %rax, %rax
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
     cmpq $1048576, RQ_BODY_LEN(%rbx)
     ja .Lroute_too_large
     call route_parse_json
-    testq %rax, %rax
-    js .Lroute_badrequest
-    leaq field_model(%rip), %rdi
-    call route_find
+    gas_test_js q, %rax, .Lroute_badrequest
+    gas_call_addr field_model, route_find
     testq %rax, %rax
     jns .Lroute_badrequest
-    leaq field_stream(%rip), %rdi
-    call route_find
+    gas_call_addr field_stream, route_find
     testq %rax, %rax
     jns .Lroute_badrequest
     jmp .Lroute_find_alias
@@ -148,21 +139,16 @@ gateway_handle:
     cmpq $0, RQ_BODY_LEN(%rbx)
     je .Lroute_select
     movq RQ_CONTENT_TYPE(%rbx), %rdi
-    testq %rdi, %rdi
-    je .Lroute_select
+    gas_test_jz q, %rdi, .Lroute_select
     leaq type_json(%rip), %rsi
     call a_prefix
-    testq %rax, %rax
-    js .Lroute_select
+    gas_test_js q, %rax, .Lroute_select
     cmpq $1048576, RQ_BODY_LEN(%rbx)
     ja .Lroute_too_large
     call route_parse_json
-    testq %rax, %rax
-    js .Lroute_badrequest
-    leaq field_stream(%rip), %rdi
-    call route_find
-    testq %rax, %rax
-    js .Lroute_find_model
+    gas_test_js q, %rax, .Lroute_badrequest
+    gas_call_addr field_stream, route_find
+    gas_test_js q, %rax, .Lroute_find_model
     shlq $5, %rax
     leaq route_tokens(%rip), %rsi
     movq (%rsi,%rax), %rdx
@@ -174,20 +160,15 @@ gateway_handle:
 .Lroute_set_stream:
     movq $1, RQ_STREAM(%rbx)
 .Lroute_find_model:
-    leaq field_model(%rip), %rdi
-    call route_find
-    testq %rax, %rax
-    js .Lroute_select
+    gas_call_addr field_model, route_find
+    gas_test_js q, %rax, .Lroute_select
     movq %rax, route_model_token(%rip)
-    shlq $5, %rax
-    leaq route_tokens(%rip), %rsi
-    addq %rax, %rsi
+    gas_index_addr route_tokens, $5, %rax, %rsi
     movq RQ_BODY(%rbx), %rdi
     leaq route_model_name(%rip), %rdx
     movl $255, %ecx
     call json_string
-    testq %rax, %rax
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
     leaq route_model_name(%rip), %rdi
     movb $0, (%rdi,%rax)
     movq %rax, %r14
@@ -218,8 +199,7 @@ gateway_handle:
     cmpq $0, route_gemini_ingress(%rip)
     jne .Lroute_select
     call route_rewrite_model
-    testq %rax, %rax
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
 .Lroute_select:
     movq route_ac+AC_KEY_ID(%rip), %rdi
     cmpq $0, route_native(%rip)
@@ -228,13 +208,11 @@ gateway_handle:
     call store_check_model
     cmpq $-13, %rax
     je .Lroute_forbidden
-    testq %rax, %rax
-    js .Lroute_storage
+    gas_test_js q, %rax, .Lroute_storage
     jmp .Lroute_policy_ready
 .Lroute_check_native_policy:
     call store_models_restricted
-    testq %rax, %rax
-    js .Lroute_storage
+    gas_test_js q, %rax, .Lroute_storage
     jne .Lroute_forbidden
 .Lroute_policy_ready:
     movq RQ_BODY(%rbx), %rax
@@ -256,9 +234,7 @@ gateway_handle:
     movq %rax, %r14
     incq %rax
     movq %rax, route_ac+AC_PROVIDER(%rip)
-    shlq $9, %r14
-    leaq cfg_upstreams(%rip), %r13
-    addq %r14, %r13
+    gas_index_addr cfg_upstreams, $9, %r14, %r13
     movq UP_PROTO(%r13), %rax
     movq %rax, RQ_TARGET(%rbx)
     cmpq $PROTO_OPENAI, %rax
@@ -274,8 +250,7 @@ gateway_handle:
     cmpq $1, route_attempts(%rip)
     jne .Lroute_rates_ready
     movq route_model_index(%rip), %rax
-    testq %rax, %rax
-    js .Lroute_rates_ready
+    gas_test_js q, %rax, .Lroute_rates_ready
     shlq $8, %rax
     leaq cfg_models+MD_RATES(%rip), %rsi
     addq %rax, %rsi
@@ -297,8 +272,7 @@ gateway_handle:
     cmpq $PROTO_GEMINI, RQ_TARGET(%rbx)
     jne .Lroute_compare_protocols
     call route_gemini_path
-    testq %rax, %rax
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
     movq %rax, RQ_FORWARD_PATH(%rbx)
     jmp .Lroute_proxy
 .Lroute_compare_protocols:
@@ -328,8 +302,7 @@ gateway_handle:
     cmpq $0, route_gemini_ingress(%rip)
     je .Lroute_conversion_input
     call route_gemini_conversion_body
-    testq %rax, %rax
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
     movq %rax, route_out_len(%rip)
     leaq route_rewritten(%rip), %rax
     movq %rax, route_out_body(%rip)
@@ -341,8 +314,7 @@ gateway_handle:
     leaq route_converted(%rip), %r8
     movl $1048576, %r9d
     call proto_request
-    testq %rax, %rax
-    js .Lroute_unsupported
+    gas_test_js q, %rax, .Lroute_unsupported
     movq %rax, route_out_len(%rip)
     leaq route_converted(%rip), %rax
     movq %rax, route_out_body(%rip)
@@ -368,8 +340,7 @@ gateway_handle:
     jmp .Lroute_target_path
 .Lroute_target_gemini:
     call route_gemini_path
-    testq %rax, %rax
-    js .Lroute_unsupported
+    gas_test_js q, %rax, .Lroute_unsupported
 .Lroute_target_path:
     movq %rax, RQ_FORWARD_PATH(%rbx)
 .Lroute_proxy:
@@ -388,8 +359,7 @@ gateway_handle:
     call openai_stream_usage
     cmpq $-28, %rax
     je .Lroute_too_large
-    testq %rax, %rax
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
     movq %rax, route_out_len(%rip)
     leaq route_stream_body(%rip), %rax
     movq %rax, route_out_body(%rip)
@@ -398,8 +368,7 @@ gateway_handle:
     movq RQ_HEADERS(%rbx), %rsi
     movq RQ_HEADERS_COUNT(%rbx), %rdx
     call upkey_select
-    testq %rax, %rax
-    js .Lroute_storage
+    gas_test_js q, %rax, .Lroute_storage
     movq %rax, UP_KEY(%r13)
     movq $0, RQ_UPSTREAM_SENT(%rbx)
     leaq store_intent(%rip), %rax
@@ -421,8 +390,7 @@ gateway_handle:
     cmpq $0, RQ_RESP_STARTED(%rbx)
     jne .Lroute_settle
     movq UP_FALLBACK(%r13), %rax
-    testq %rax, %rax
-    js .Lroute_upstream_error
+    gas_test_js q, %rax, .Lroute_upstream_error
     movq %rax, route_up_index(%rip)
     jmp .Lroute_attempt
 .Lroute_settle:
@@ -432,15 +400,13 @@ gateway_handle:
     jne .Lroute_charge
     movq $0, route_ac+AC_USAGE_KNOWN(%rip)
 .Lroute_charge:
-    leaq route_ac(%rip), %rdi
-    call store_charge
+    gas_call_addr route_ac, store_charge
     movq %rax, %r14
     leaq route_ac(%rip), %rdi
     leaq route_model_name(%rip), %rsi
     movq %rax, %rdx
     call audit_request
-    testq %r14, %r14
-    js .Lroute_billing_error
+    gas_test_js q, %r14, .Lroute_billing_error
 .Lroute_after_settle:
     testq %r15, %r15
     jns .Lroute_done
@@ -474,10 +440,8 @@ gateway_handle:
     cmpb $0, cfg_admin(%rip)
     je .Lroute_notfound
     movq RQ_AUTH(%rbx), %rsi
-    testq %rsi, %rsi
-    je .Lroute_unauthorized
-    leaq cfg_admin(%rip), %rdi
-    call a_strlen
+    gas_test_jz q, %rsi, .Lroute_unauthorized
+    gas_call_addr cfg_admin, a_strlen
     cmpq RQ_AUTH_LEN(%rbx), %rax
     jne .Lroute_unauthorized
     movq RQ_AUTH(%rbx), %rsi
@@ -520,8 +484,7 @@ gateway_handle:
     a_eq_arg RQ_METHOD(%rbx), method_post
     je .Lroute_method
     call route_parse_json
-    testq %rax, %rax
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
     leaq route_ac(%rip), %rdi
     xorl %eax, %eax
     movl $AC_SIZE/8, %ecx
@@ -530,11 +493,9 @@ gateway_handle:
     leaq route_ac(%rip), %r14
 .Lroute_settlement_fields:
     movq (%r13), %rdi
-    testq %rdi, %rdi
-    je .Lroute_settlement_ready
+    gas_test_jz q, %rdi, .Lroute_settlement_ready
     call route_number
-    testq %rdx, %rdx
-    js .Lroute_badrequest
+    gas_test_js q, %rdx, .Lroute_badrequest
     movq 8(%r13), %rcx
     movq %rax, (%r14,%rcx)
     addq $16, %r13
@@ -561,45 +522,32 @@ gateway_handle:
     a_eq_arg RQ_METHOD(%rbx), method_post
     je .Lroute_method
     call route_parse_json
-    testq %rax, %rax
-    js .Lroute_badrequest
-    leaq field_name(%rip), %rdi
-    call route_find
-    testq %rax, %rax
-    js .Lroute_badrequest
-    shlq $5, %rax
-    leaq route_tokens(%rip), %rsi
-    addq %rax, %rsi
+    gas_test_js q, %rax, .Lroute_badrequest
+    gas_call_addr field_name, route_find
+    gas_test_js q, %rax, .Lroute_badrequest
+    gas_index_addr route_tokens, $5, %rax, %rsi
     movq RQ_BODY(%rbx), %rdi
     leaq route_key_name(%rip), %rdx
     movl $47, %ecx
     call json_string
-    testq %rax, %rax
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
     leaq route_key_name(%rip), %rdi
     movb $0, (%rdi,%rax)
-    leaq field_credit(%rip), %rdi
-    call route_number
-    testq %rdx, %rdx
-    js .Lroute_badrequest
+    gas_call_addr field_credit, route_number
+    gas_test_js q, %rdx, .Lroute_badrequest
     movq %rax, %r13
-    leaq field_rpm(%rip), %rdi
-    call route_number
-    testq %rdx, %rdx
-    js .Lroute_badrequest
+    gas_call_addr field_rpm, route_number
+    gas_test_js q, %rdx, .Lroute_badrequest
     movq %rax, %r14
-    leaq field_expires(%rip), %rdi
-    call route_number
-    testq %rdx, %rdx
-    js .Lroute_badrequest
+    gas_call_addr field_expires, route_number
+    gas_test_js q, %rdx, .Lroute_badrequest
     movq %rax, %rcx
     leaq route_key_name(%rip), %rdi
     movq %r13, %rsi
     movq %r14, %rdx
     leaq route_key_plain(%rip), %r8
     call store_key_create
-    testq %rax, %rax
-    js .Lroute_admin_mutation_error
+    gas_test_js q, %rax, .Lroute_admin_mutation_error
     movq %rax, %rdi
     leaq route_key_plain(%rip), %rsi
     leaq route_output(%rip), %rdx
@@ -642,23 +590,18 @@ gateway_handle:
     a_eq_arg %r15, operation_models
     je .Lroute_notfound
     call route_parse_json
-    testq %rax, %rax
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
     call route_model_list
-    testq %rax, %rax
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
     movq %r14, %rdi
     leaq route_allowed_models(%rip), %rsi
     call store_set_models
     jmp .Lroute_admin_changed
 .Lroute_admin_permissions:
     call route_parse_json
-    testq %rax, %rax
-    js .Lroute_badrequest
-    leaq field_flags(%rip), %rdi
-    call route_number
-    testq %rdx, %rdx
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
+    gas_call_addr field_flags, route_number
+    gas_test_js q, %rdx, .Lroute_badrequest
     movq %rax, %rsi
     movq %r14, %rdi
     call store_set_permissions
@@ -669,18 +612,14 @@ gateway_handle:
     jmp .Lroute_admin_changed
 .Lroute_admin_credit:
     call route_parse_json
-    testq %rax, %rax
-    js .Lroute_badrequest
-    leaq field_amount(%rip), %rdi
-    call route_number
-    testq %rdx, %rdx
-    js .Lroute_badrequest
+    gas_test_js q, %rax, .Lroute_badrequest
+    gas_call_addr field_amount, route_number
+    gas_test_js q, %rdx, .Lroute_badrequest
     movq %rax, %rsi
     movq %r14, %rdi
     call store_credit
 .Lroute_admin_changed:
-    testq %rax, %rax
-    js .Lroute_admin_mutation_error
+    gas_test_js q, %rax, .Lroute_admin_mutation_error
     leaq ok_body(%rip), %rdx
     movl $ok_body_len, %ecx
     movl $200, %esi
@@ -695,8 +634,7 @@ gateway_handle:
     je .Lroute_conflict
     jmp .Lroute_storage
 .Lroute_json_ok:
-    testq %rax, %rax
-    js .Lroute_storage
+    gas_test_js q, %rax, .Lroute_storage
     movq %rax, %rcx
     leaq route_output(%rip), %rdx
     movl $200, %esi
@@ -779,8 +717,7 @@ route_standard_allowed:
     leaq standard_paths(%rip), %rbx
 .Lstandard_path:
     movq (%rbx), %rsi
-    testq %rsi, %rsi
-    je .Lstandard_no
+    gas_test_jz q, %rsi, .Lstandard_no
     movq route_req+RQ_PATH(%rip), %rdi
     call a_equal
     testq %rax, %rax
@@ -811,8 +748,7 @@ route_parse_gemini_path:
     leaq path_gemini_v1_prefix(%rip), %rsi
     call a_prefix
     movl $11, %r13d
-    testq %rax, %rax
-    js .Lgemparse_no
+    gas_test_js q, %rax, .Lgemparse_no
 .Lgemparse_prefix:
     movq route_req+RQ_PATH(%rip), %r12
     addq %r13, %r12
@@ -822,8 +758,7 @@ route_parse_gemini_path:
     movzbl (%r12,%rcx), %eax
     cmpb $58, %al
     je .Lgemparse_operation
-    testb %al, %al
-    je .Lgemparse_no
+    gas_test_jz b, %al, .Lgemparse_no
     cmpq $255, %rcx
     jae .Lgemparse_bad
     cmpb $48, %al
@@ -847,8 +782,7 @@ route_parse_gemini_path:
     incq %rcx
     jmp .Lgemparse_model
 .Lgemparse_operation:
-    testq %rcx, %rcx
-    je .Lgemparse_bad
+    gas_test_jz q, %rcx, .Lgemparse_bad
     movb $0, (%rbx,%rcx)
     addq %rcx, %r12
     a_eq_arg %r12, gemini_generate
@@ -883,8 +817,7 @@ route_gemini_conversion_body:
     gas_push rbx, r12, r13
     movq route_model_index(%rip), %rax
     leaq route_model_name(%rip), %r12
-    testq %rax, %rax
-    js .Lgembody_model
+    gas_test_js q, %rax, .Lgembody_model
     shlq $8, %rax
     leaq cfg_models+MD_REMOTE(%rip), %r12
     addq %rax, %r12
@@ -901,8 +834,7 @@ route_gemini_conversion_body:
     movq %rbx, %rdx
     movl $1536, %ecx
     call json_escape
-    testq %rax, %rax
-    js .Lgembody_return
+    gas_test_js q, %rax, .Lgembody_return
     addq %rax, %rbx
     cmpq $1, route_tokens+JT_NEXT(%rip)
     je .Lgembody_copy
@@ -934,8 +866,7 @@ route_parse_json:
     leaq route_tokens(%rip), %rdx
     movl $32768, %ecx
     call json_parse
-    testq %rax, %rax
-    js .Lparse_return
+    gas_test_js q, %rax, .Lparse_return
     cmpq $J_OBJECT, route_tokens(%rip)
     jne .Lparse_bad
     leaq route_tokens(%rip), %rbx
@@ -953,8 +884,7 @@ route_parse_json:
     leaq route_field_name(%rip), %rdx
     movl $255, %ecx
     call json_string
-    testq %rax, %rax
-    js .Lparse_skip_key
+    gas_test_js q, %rax, .Lparse_skip_key
     leaq route_field_name(%rip), %rdi
     movb $0, (%rdi,%rax)
     cmpq $5, %rax
@@ -1008,11 +938,8 @@ route_find:
 route_number:
     subq $8, %rsp
     call route_find
-    testq %rax, %rax
-    js .Lnumber_missing
-    shlq $5, %rax
-    leaq route_tokens(%rip), %rsi
-    addq %rax, %rsi
+    gas_test_js q, %rax, .Lnumber_missing
+    gas_index_addr route_tokens, $5, %rax, %rsi
     cmpq $J_STRING, JT_KIND(%rsi)
     je .Lnumber_string
     movq route_req+RQ_BODY(%rip), %rdi
@@ -1023,8 +950,7 @@ route_number:
     leaq route_number_text(%rip), %rdx
     movl $20, %ecx
     call json_string
-    testq %rax, %rax
-    js .Lnumber_invalid
+    gas_test_js q, %rax, .Lnumber_invalid
     leaq route_number_text(%rip), %rdi
     movb $0, (%rdi,%rax)
     movq %rax, (%rsp)
@@ -1048,10 +974,8 @@ route_number:
 .type route_model_list,@function
 route_model_list:
     gas_push rbx, r12, r13, r14, r15
-    leaq field_allowed_models(%rip), %rdi
-    call route_find
-    testq %rax, %rax
-    js .Lmodel_list_bad
+    gas_call_addr field_allowed_models, route_find
+    gas_test_js q, %rax, .Lmodel_list_bad
     movq %rax, %r12
     shlq $5, %rax
     leaq route_tokens(%rip), %rbx
@@ -1064,8 +988,7 @@ route_model_list:
     leaq route_allowed_models(%rip), %rdx
     movl $159, %ecx
     call json_string
-    testq %rax, %rax
-    js .Lmodel_list_bad
+    gas_test_js q, %rax, .Lmodel_list_bad
     movq %rax, %r15
     leaq route_allowed_models(%rip), %rdi
     movb $0, (%rdi,%rax)
@@ -1083,8 +1006,7 @@ route_model_list:
     jae .Lmodel_list_end
     cmpq $159, %r15
     jae .Lmodel_list_bad
-    testq %r15, %r15
-    je .Lmodel_list_string
+    gas_test_jz q, %r15, .Lmodel_list_string
     movb $44, (%r14,%r15)
     incq %r15
 .Lmodel_list_string:
@@ -1176,9 +1098,7 @@ route_detect_source:
 route_rewrite_model:
     gas_push rbx, r12, r13, r14, r15
     movq route_model_token(%rip), %rax
-    shlq $5, %rax
-    leaq route_tokens(%rip), %r12
-    addq %rax, %r12
+    gas_index_addr route_tokens, $5, %rax, %r12
     leaq route_rewritten(%rip), %rdi
     movq route_req+RQ_BODY(%rip), %rsi
     movq JT_START(%r12), %rdx
@@ -1195,8 +1115,7 @@ route_rewrite_model:
     movq %r13, %rdx
     movl $1024, %ecx
     call json_escape
-    testq %rax, %rax
-    js .Lrewrite_return
+    gas_test_js q, %rax, .Lrewrite_return
     addq %rax, %r13
     movq route_req+RQ_BODY(%rip), %rsi
     addq JT_END(%r12), %rsi
@@ -1219,8 +1138,7 @@ route_gemini_path:
     gas_push rbx, r12, r13
     movq route_model_index(%rip), %rax
     leaq route_model_name(%rip), %r12
-    testq %rax, %rax
-    js .Lgemini_model
+    gas_test_js q, %rax, .Lgemini_model
     shlq $8, %rax
     leaq cfg_models+MD_REMOTE(%rip), %r12
     addq %rax, %r12
@@ -1230,8 +1148,7 @@ route_gemini_path:
     movq %r12, %rdi
 .Lgemini_validate:
     movzbl (%rdi), %eax
-    testb %al, %al
-    je .Lgemini_build
+    gas_test_jz b, %al, .Lgemini_build
     cmpb $48, %al
     jb .Lgemini_punct
     cmpb $57, %al
@@ -1311,10 +1228,8 @@ route_models:
     call store_check_model
     cmpq $-13, %rax
     je .Lmodels_advance
-    testq %rax, %rax
-    js .Lmodels_return
-    testq %r14, %r14
-    je .Lmodels_item
+    gas_test_js q, %rax, .Lmodels_return
+    gas_test_jz q, %r14, .Lmodels_item
     movb $44, (%rbx)
     incq %rbx
 .Lmodels_item:
@@ -1330,8 +1245,7 @@ route_models:
     movq %rbx, %rdx
     movl $512, %ecx
     call json_escape
-    testq %rax, %rax
-    js .Lmodels_return
+    gas_test_js q, %rax, .Lmodels_return
     addq %rax, %rbx
     movb $125, (%rbx)
     incq %rbx

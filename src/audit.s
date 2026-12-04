@@ -1,3 +1,4 @@
+.include "asmr-reuse/gas-macros/gas_save_args.inc"
 .include "include/asm.inc"
 .include "include/aigate.inc"
 
@@ -21,9 +22,7 @@
 # One compact JSON line, without request bodies, prompts or credentials.
 audit_request:
     gas_push rbx, r12, r13, r14, r15
-    movq %rdi, %rbx
-    movq %rsi, %r13
-    movq %rdx, %r14
+    gas_save_args rbx, r13, r14
     leaq audit_buffer(%rip), %r12
     audit_literal start
     audit_uint REQUEST_ID

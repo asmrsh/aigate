@@ -1,3 +1,5 @@
+.include "asmr-reuse/gas-macros/gas_save_args.inc"
+.include "asmr-reuse/gas-macros/gas_test_js.inc"
 .include "include/asm.inc"
 .include "include/aigate.inc"
 
@@ -11,10 +13,7 @@
 json_parse:
     gas_push rbx, rbp, r12, r13, r14, r15
     subq $8, %rsp
-    movq %rdi, %r12
-    movq %rsi, %r13
-    movq %rdx, %r14
-    movq %rcx, %r15
+    gas_save_args r12, r13, r14, r15
     testq %rdi, %rdi
     jz .Lparse_public_bad
     movq %rdi, %rax
@@ -38,8 +37,7 @@ json_parse:
     call j_parse_value
     movq %rdx, %rbx
     movq %rcx, %rbp
-    testq %rax, %rax
-    js .Lparse_public_done
+    gas_test_js q, %rax, .Lparse_public_done
     call j_skip_ws
     movq %rax, %rbx
     cmpq %r13, %rbx
@@ -130,8 +128,7 @@ j_parse_value:
     call j_parse_value
     movq %rdx, %rbx
     movq %rcx, %rbp
-    testq %rax, %rax
-    js .Lvalue_done
+    gas_test_js q, %rax, .Lvalue_done
     call j_skip_ws
     movq %rax, %rbx
     cmpq %r13, %rbx
@@ -144,8 +141,7 @@ j_parse_value:
     call j_parse_value
     movq %rdx, %rbx
     movq %rcx, %rbp
-    testq %rax, %rax
-    js .Lvalue_done
+    gas_test_js q, %rax, .Lvalue_done
     call j_skip_ws
     movq %rax, %rbx
     cmpq %r13, %rbx
@@ -177,8 +173,7 @@ j_parse_value:
     call j_parse_value
     movq %rdx, %rbx
     movq %rcx, %rbp
-    testq %rax, %rax
-    js .Lvalue_done
+    gas_test_js q, %rax, .Lvalue_done
     call j_skip_ws
     movq %rax, %rbx
     cmpq %r13, %rbx
@@ -205,8 +200,7 @@ j_parse_value:
     leaq (%r12,%rbx), %rdi
     leaq (%r12,%r13), %rsi
     call j_decode_unit
-    testq %rax, %rax
-    js .Lvalue_bad
+    gas_test_js q, %rax, .Lvalue_bad
     movq %rdx, %rbx
     subq %r12, %rbx
     jmp .Lstring_scan
@@ -360,8 +354,7 @@ j_decode_unit:
     je .Lunit_bad
     cmpb $92, %al
     je .Lunit_escape
-    testb %al, %al
-    js .Lunit_utf8
+    gas_test_js b, %al, .Lunit_utf8
     leaq 1(%rdi), %rdx
     ret
 .Lunit_escape:
@@ -504,8 +497,7 @@ j_decode_unicode:
     movq %rsi, 8(%rsp)
     addq $2, %rdi
     call j_hex4
-    testl %eax, %eax
-    js .Lunicode_bad
+    gas_test_js l, %eax, .Lunicode_bad
     cmpl $0xd800, %eax
     jb .Lunicode_bmp
     cmpl $0xdfff, %eax
@@ -582,8 +574,7 @@ j_raw_unit:
     cmpq %rsi, %rdi
     jae .Lunit_bad
     movzbl (%rdi), %eax
-    testb %al, %al
-    js .Lunit_utf8
+    gas_test_js b, %al, .Lunit_utf8
     leaq 1(%rdi), %rdx
     ret
 .size j_raw_unit, .-j_raw_unit
@@ -689,8 +680,7 @@ json_string:
     movq %r12, %rdi
     movq %rbp, %rsi
     call j_decode_unit
-    testq %rax, %rax
-    js .Ldecode_public_bad
+    gas_test_js q, %rax, .Ldecode_public_bad
     movq %rdx, %r12
     movl %eax, %edi
     call j_utf8_pack
@@ -726,8 +716,7 @@ json_string:
 json_find:
     gas_push rbx, rbp, r12, r13, r14, r15
     subq $40, %rsp
-    movq %rdi, %r12
-    movq %rsi, %r13
+    gas_save_args r12, r13
     movq %rcx, %r14
     movq %r8, %r15
     movq %rdx, %rax
@@ -765,8 +754,7 @@ json_find:
     ja .Lfind_bad
     movq 16(%rsp), %rsi
     call j_decode_unit
-    testq %rax, %rax
-    js .Lfind_bad
+    gas_test_js q, %rax, .Lfind_bad
     movq %rdx, 8(%rsp)
     movl %eax, %edi
     call j_utf8_pack
@@ -865,8 +853,7 @@ json_escape:
     movq %r12, %rdi
     movq %rbp, %rsi
     call j_raw_unit
-    testq %rax, %rax
-    js .Lescape_bad
+    gas_test_js q, %rax, .Lescape_bad
     movq %rdx, %r12
     gas_je_any l, %eax, .Lescape_slash, $34, $92
     cmpl $32, %eax
@@ -987,8 +974,7 @@ json_string_equals:
     subq $264, %rsp
     movq %rsi, %rbx
     movq %rdx, %r12
-    testq %rdi, %rdi
-    js .Lstring_equals_no
+    gas_test_js q, %rdi, .Lstring_equals_no
     shlq $5, %rdi
     leaq (%r8,%rdi), %rsi
     movq %rcx, %rdi
@@ -1020,12 +1006,8 @@ json_check_keys:
     gas_push rbp, rbx, r12, r13, r14
     subq $16, %rsp
     movq %rdi, 0(%rsp)
-    movq %rdi, %rbx
-    movq %rsi, %r13
-    movq %rdx, %rbp
-    movq %rcx, %r12
-    testq %rdi, %rdi
-    js .Lkeys_bad
+    gas_save_args rbx, r13, rbp, r12
+    gas_test_js q, %rdi, .Lkeys_bad
     shlq $5, %rdi
     cmpq $J_OBJECT, JT_KIND(%r12,%rdi)
     jne .Lkeys_bad

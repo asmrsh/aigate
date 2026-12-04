@@ -1,3 +1,5 @@
+.include "asmr-reuse/gas-macros/gas_index_addr.inc"
+.include "asmr-reuse/gas-macros/gas_test_js.inc"
 .include "include/asm.inc"
 .include "include/config.inc"
 .section .text
@@ -36,8 +38,7 @@ config_load:
     movl $524288, %esi
     xorl %edx, %edx
     syscall
-    testq %rax, %rax
-    js .Lcfg_bad
+    gas_test_js q, %rax, .Lcfg_bad
     movq %rax, %r12
     xorl %r13d, %r13d
 .Lcfg_read:
@@ -50,8 +51,7 @@ config_load:
     syscall
     cmpq $-4, %rax
     je .Lcfg_read
-    testq %rax, %rax
-    js .Lcfg_close_bad
+    gas_test_js q, %rax, .Lcfg_close_bad
     je .Lcfg_read_done
     addq %rax, %r13
     cmpq $262144, %r13
@@ -83,8 +83,7 @@ config_load:
     movb $0, (%r15)
     movq %rbx, %rdi
     call config_line
-    testq %rax, %rax
-    js .Lcfg_bad
+    gas_test_js q, %rax, .Lcfg_bad
     leaq 1(%r15), %rbx
     jmp .Lcfg_line
 .Lcfg_finish:
@@ -144,8 +143,7 @@ config_line:
     movq 8(%r13), %rdi
     leaq cfg_listen+4(%rip), %rsi
     call a_ipv4
-    testq %rax, %rax
-    js .Lline_bad
+    gas_test_js q, %rax, .Lline_bad
     config_port 16(%r13), cfg_listen+2(%rip)
     jmp .Lline_ok
 .Lline_state:
@@ -193,9 +191,7 @@ config_line:
     movq cfg_up_count(%rip), %rax
     cmpq $MAX_UPSTREAMS, %rax
     jae .Lline_bad
-    shlq $9, %rax
-    leaq cfg_upstreams(%rip), %rbx
-    addq %rax, %rbx
+    gas_index_addr cfg_upstreams, $9, %rax, %rbx
     movq $-1, UP_FALLBACK(%rbx)
     movq 8(%r13), %rdi
     call config_find_up
@@ -204,15 +200,13 @@ config_line:
     config_copy UP_NAME(%rbx), 8(%r13), 32
     movq 16(%r13), %rdi
     call config_protocol
-    testq %rax, %rax
-    js .Lline_bad
+    gas_test_js q, %rax, .Lline_bad
     movq %rax, UP_PROTO(%rbx)
     movw $2, UP_ADDR(%rbx)
     movq 24(%r13), %rdi
     leaq UP_ADDR+4(%rbx), %rsi
     call a_ipv4
-    testq %rax, %rax
-    js .Lline_bad
+    gas_test_js q, %rax, .Lline_bad
     config_port 32(%r13), UP_ADDR+2(%rbx)
     config_copy UP_HOST(%rbx), 40(%r13), 128
     config_copy UP_ENV(%rbx), 48(%r13), 64
@@ -257,16 +251,14 @@ config_line:
     leaq UP_PREFIX(%rbx), %rdi
     movl $128, %edx
     call a_copy_z
-    testq %rax, %rax
-    js .Lline_bad
+    gas_test_js q, %rax, .Lline_bad
 .Lline_up_ready:
     movq UP_KEY(%rbx), %rsi
     testq %rsi, %rsi
     je .Lline_up_count
     movq cfg_up_count(%rip), %rdi
     call upkey_add
-    testq %rax, %rax
-    js .Lline_bad
+    gas_test_js q, %rax, .Lline_bad
 .Lline_up_count:
     incq cfg_up_count(%rip)
     jmp .Lline_ok
@@ -275,8 +267,7 @@ config_line:
     jne .Lline_bad
     movq 8(%r13), %rdi
     call config_find_up
-    testq %rax, %rax
-    js .Lline_bad
+    gas_test_js q, %rax, .Lline_bad
     movq %rax, cfg_default(%rip)
     jmp .Lline_ok
 .Lline_price:
@@ -284,17 +275,13 @@ config_line:
     jne .Lline_bad
     movq 8(%r13), %rdi
     call config_find_up
-    testq %rax, %rax
-    js .Lline_bad
-    shlq $9, %rax
-    leaq cfg_upstreams(%rip), %rbx
-    addq %rax, %rbx
+    gas_test_js q, %rax, .Lline_bad
+    gas_index_addr cfg_upstreams, $9, %rax, %rbx
     leaq UP_RATES(%rbx), %r14
     movl $2, %r15d
 .Lline_price_loop:
     a_require_u64 "(%r13,%r15,8)", .Lline_bad
-    testq %rax, %rax
-    js .Lline_bad
+    gas_test_js q, %rax, .Lline_bad
     movq %rax, (%r14)
     addq $8, %r14
     incq %r15
@@ -308,22 +295,18 @@ config_line:
     movq cfg_model_count(%rip), %rax
     cmpq $MAX_MODELS, %rax
     jae .Lline_bad
-    shlq $8, %rax
-    leaq cfg_models(%rip), %rbx
-    addq %rax, %rbx
+    gas_index_addr cfg_models, $8, %rax, %rbx
     config_copy %rbx, 8(%r13), 64, movq
     movq 16(%r13), %rdi
     call config_find_up
-    testq %rax, %rax
-    js .Lline_bad
+    gas_test_js q, %rax, .Lline_bad
     movq %rax, MD_UP(%rbx)
     config_copy MD_REMOTE(%rbx), 24(%r13), 64
     leaq MD_RATES(%rbx), %r14
     movl $4, %r15d
 .Lline_model_rates:
     a_require_u64 "(%r13,%r15,8)", .Lline_bad
-    testq %rax, %rax
-    js .Lline_bad
+    gas_test_js q, %rax, .Lline_bad
     movq %rax, (%r14)
     addq $8, %r14
     incq %r15
@@ -336,15 +319,11 @@ config_line:
     jne .Lline_bad
     movq 8(%r13), %rdi
     call config_find_up
-    testq %rax, %rax
-    js .Lline_bad
-    shlq $9, %rax
-    leaq cfg_upstreams(%rip), %rbx
-    addq %rax, %rbx
+    gas_test_js q, %rax, .Lline_bad
+    gas_index_addr cfg_upstreams, $9, %rax, %rbx
     movq 16(%r13), %rdi
     call config_find_up
-    testq %rax, %rax
-    js .Lline_bad
+    gas_test_js q, %rax, .Lline_bad
     movq %rax, UP_FALLBACK(%rbx)
     jmp .Lline_ok
 .Lline_credential:
@@ -352,8 +331,7 @@ config_line:
     jne .Lline_bad
     movq 8(%r13), %rdi
     call config_find_up
-    testq %rax, %rax
-    js .Lline_bad
+    gas_test_js q, %rax, .Lline_bad
     movq %rax, %r14
     movq 16(%r13), %rdi
     call a_getenv
@@ -362,8 +340,7 @@ config_line:
     movq %rax, %rsi
     movq %r14, %rdi
     call upkey_add
-    testq %rax, %rax
-    js .Lline_bad
+    gas_test_js q, %rax, .Lline_bad
 .Lline_ok:
     xorl %eax, %eax
     jmp .Lline_return

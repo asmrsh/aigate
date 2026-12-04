@@ -1,6 +1,9 @@
 # Immutable provider-key pools are populated during configuration, before fork.
 # Only credential pointers are retained; the owner keeps their strings alive.
 # Round-robin cursors are process-local. Session routing never inspects auth.
+.include "asmr-reuse/gas-macros/gas_index_addr.inc"
+.include "asmr-reuse/gas-macros/gas_save_args.inc"
+.include "asmr-reuse/gas-macros/gas_test_jz.inc"
 .include "include/asm.inc"
 .equ UK_UPSTREAMS, 32
 .equ UK_KEYS, 16
@@ -18,15 +21,12 @@ upkey_add:
     gas_push rbx, r12, r13, r14, r15
     cmpq $UK_UPSTREAMS, %rdi
     jae .UKadd_invalid
-    testq %rsi, %rsi
-    jz .UKadd_invalid
-    movq %rdi, %r12
-    movq %rsi, %r13
+    gas_test_jz q, %rsi, .UKadd_invalid
+    gas_save_args r12, r13
     xorl %ecx, %ecx
 .UKadd_validate:
     movzbl (%r13,%rcx), %eax
-    testb %al, %al
-    jz .UKadd_length
+    gas_test_jz b, %al, .UKadd_length
     cmpb $32, %al
     jb .UKadd_invalid
     cmpb $126, %al
@@ -36,14 +36,11 @@ upkey_add:
     jbe .UKadd_validate
     jmp .UKadd_invalid
 .UKadd_length:
-    testq %rcx, %rcx
-    jz .UKadd_invalid
+    gas_test_jz q, %rcx, .UKadd_invalid
     leaq uk_counts(%rip), %rax
     movq (%rax,%r12,8), %r14
     movq %r12, %rax
-    shlq $7, %rax
-    leaq uk_pools(%rip), %r15
-    addq %rax, %r15
+    gas_index_addr uk_pools, $7, %rax, %r15
     xorl %ebx, %ebx
 .UKadd_existing:
     cmpq %r14, %rbx
@@ -54,8 +51,7 @@ upkey_add:
     movzbl (%r13,%rcx), %eax
     cmpb (%r8,%rcx), %al
     jne .UKadd_next
-    testb %al, %al
-    jz .UKadd_ok
+    gas_test_jz b, %al, .UKadd_ok
     incq %rcx
     jmp .UKadd_compare
 .UKadd_next:
@@ -85,8 +81,7 @@ upkey_add:
 # in: rdi name, rsi lowercase expected, rdx length; ret: eax boolean
 .type uk_header_equal, @function
 uk_header_equal:
-    testq %rdi, %rdi
-    jz .UKheader_no
+    gas_test_jz q, %rdi, .UKheader_no
     xorl %ecx, %ecx
 .UKheader_loop:
     cmpq %rdx, %rcx
@@ -117,15 +112,13 @@ uk_header_equal:
 # in: rdi NUL value; ret: rax hash, rdx byte length, rcx 0/-1
 .type uk_session_hash, @function
 uk_session_hash:
-    testq %rdi, %rdi
-    jz .UKhash_bad
+    gas_test_jz q, %rdi, .UKhash_bad
     movabsq $14695981039346656037, %rax
     movabsq $1099511628211, %r8
     xorl %edx, %edx
 .UKhash_loop:
     movzbl (%rdi,%rdx), %r9d
-    testb %r9b, %r9b
-    jz .UKhash_end
+    gas_test_jz b, %r9b, .UKhash_end
     cmpq $UK_SESSION_MAX, %rdx
     jae .UKhash_bad
     cmpb $32, %r9b
@@ -137,8 +130,7 @@ uk_session_hash:
     incq %rdx
     jmp .UKhash_loop
 .UKhash_end:
-    testq %rdx, %rdx
-    jz .UKhash_bad
+    gas_test_jz q, %rdx, .UKhash_bad
     xorl %ecx, %ecx
     ret
 .UKhash_bad:
@@ -160,17 +152,13 @@ upkey_select:
     subq $24, %rsp
     cmpq $UK_UPSTREAMS, %rdi
     jae .UKselect_invalid
-    movq %rdi, %r12
-    movq %rsi, %r13
-    movq %rdx, %r14
+    gas_save_args r12, r13, r14
     leaq uk_counts(%rip), %rax
     movq (%rax,%r12,8), %r15
-    testq %r15, %r15
-    jz .UKselect_empty
+    gas_test_jz q, %r15, .UKselect_empty
     cmpq $UK_HEADERS_MAX, %r14
     ja .UKselect_round
-    testq %r13, %r13
-    jz .UKselect_round
+    gas_test_jz q, %r13, .UKselect_round
     xorl %ebx, %ebx
     xorl %ebp, %ebp
     movq %rbp, 0(%rsp)
@@ -192,8 +180,7 @@ upkey_select:
     leaq uk_conversation_name(%rip), %rsi
     movl $17, %edx
     call uk_header_equal
-    testl %eax, %eax
-    jz .UKselect_next
+    gas_test_jz l, %eax, .UKselect_next
 .UKselect_session:
     movq %rbx, %rax
     shlq $4, %rax
@@ -227,8 +214,7 @@ upkey_select:
     incq %rbx
     jmp .UKselect_header
 .UKselect_headers_done:
-    testq %rbp, %rbp
-    jz .UKselect_round
+    gas_test_jz q, %rbp, .UKselect_round
     movq 0(%rsp), %rax
     xorl %edx, %edx
     divq %r15
@@ -249,9 +235,7 @@ upkey_select:
     movq %rax, (%rdi,%r12,8)
 .UKselect_pointer:
     movq %r12, %rcx
-    shlq $7, %rcx
-    leaq uk_pools(%rip), %rax
-    addq %rcx, %rax
+    gas_index_addr uk_pools, $7, %rcx, %rax
     movq (%rax,%rdx,8), %rax
     jmp .UKselect_done
 .UKselect_empty:

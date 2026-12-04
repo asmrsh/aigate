@@ -1,3 +1,7 @@
+.include "asmr-reuse/gas-macros/gas_clear_qwords.inc"
+.include "asmr-reuse/gas-macros/gas_index_addr.inc"
+.include "asmr-reuse/gas-macros/gas_test_jnz.inc"
+.include "asmr-reuse/gas-macros/gas_test_js.inc"
 .include "include/asm.inc"
 .include "include/aigate.inc"
 
@@ -90,13 +94,7 @@ sa_model_length: .quad 0
 .globl sse_ant_reset
 .type sse_ant_reset,@function
 sse_ant_reset:
-    movq $0, sa_state(%rip)
-    movq $0, sa_open_count(%rip)
-    movq $0, sa_next_index(%rip)
-    movq $0, sa_tool_count(%rip)
-    movq $0, sa_finish(%rip)
-    movq $0, sa_id_length(%rip)
-    movq $0, sa_model_length(%rip)
+    gas_clear_qwords sa_state(%rip), sa_open_count(%rip), sa_next_index(%rip), sa_tool_count(%rip), sa_finish(%rip), sa_id_length(%rip), sa_model_length(%rip)
     leaq sa_account(%rip), %rdi
     movq $(AC_SIZE/8), %rcx
     xorq %rax, %rax
@@ -137,38 +135,29 @@ sse_ant_event:
     leaq sa_tokens(%rip), %rdx
     movq $32768, %rcx
     call json_parse
-    testq %rax, %rax
-    js .Lsa_invalid
+    gas_test_js q, %rax, .Lsa_invalid
     cmpq $J_OBJECT, sa_tokens+JT_KIND(%rip)
     jne .Lsa_invalid
     SA_GET $0,.Lsa_type,4
     movq %rax, %r12
     SA_EQ %r12,.Lsa_ping,4
-    testq %rax, %rax
-    jnz .Lsa_ping_event
+    gas_test_jnz q, %rax, .Lsa_ping_event
     SA_EQ %r12,.Lsa_error_key,5
-    testq %rax, %rax
-    jnz .Lsa_error_event
+    gas_test_jnz q, %rax, .Lsa_error_event
     SA_EQ %r12,.Lsa_start,13
-    testq %rax, %rax
-    jnz .Lsa_start_event
+    gas_test_jnz q, %rax, .Lsa_start_event
     cmpq $1, sa_state(%rip)
     jne .Lsa_invalid
     SA_EQ %r12,.Lsa_block_start,19
-    testq %rax, %rax
-    jnz .Lsa_block_start_event
+    gas_test_jnz q, %rax, .Lsa_block_start_event
     SA_EQ %r12,.Lsa_block_delta,19
-    testq %rax, %rax
-    jnz .Lsa_block_delta_event
+    gas_test_jnz q, %rax, .Lsa_block_delta_event
     SA_EQ %r12,.Lsa_block_stop,18
-    testq %rax, %rax
-    jnz .Lsa_block_stop_event
+    gas_test_jnz q, %rax, .Lsa_block_stop_event
     SA_EQ %r12,.Lsa_message_delta,13
-    testq %rax, %rax
-    jnz .Lsa_message_delta_event
+    gas_test_jnz q, %rax, .Lsa_message_delta_event
     SA_EQ %r12,.Lsa_message_stop,12
-    testq %rax, %rax
-    jnz .Lsa_stop_event
+    gas_test_jnz q, %rax, .Lsa_stop_event
     jmp .Lsa_unsupported
 
 .Lsa_ping_event:
@@ -249,8 +238,7 @@ sse_ant_event:
     a_check_keys sa_save_string, %rax, sa_model, .Lsa_invalid
     movq %rax, sa_model_length(%rip)
     call sa_usage
-    testq %rax, %rax
-    js .Lsa_invalid
+    gas_test_js q, %rax, .Lsa_invalid
     movq $1, sa_state(%rip)
     call sa_header
     SA_OUT "\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null}]}\n\n"
@@ -261,8 +249,7 @@ sse_ant_event:
     cmpq $0, sa_finish(%rip)
     jne .Lsa_invalid
     call sa_index
-    testq %rax, %rax
-    js .Lsa_invalid
+    gas_test_js q, %rax, .Lsa_invalid
     cmpq sa_next_index(%rip), %rax
     jne .Lsa_invalid
     movq %rdx, %rbx
@@ -273,8 +260,7 @@ sse_ant_event:
     SA_GET %r12,.Lsa_type,4
     movq %rax, %r13
     SA_EQ %r13,.Lsa_text,4
-    testq %rax, %rax
-    jnz .Lsa_text_start
+    gas_test_jnz q, %rax, .Lsa_text_start
     SA_EQ %r13,.Lsa_tool,8
     testq %rax, %rax
     jz .Lsa_unsupported
@@ -341,8 +327,7 @@ sse_ant_event:
     cmpq $0, sa_finish(%rip)
     jne .Lsa_invalid
     call sa_index
-    testq %rax, %rax
-    js .Lsa_invalid
+    gas_test_js q, %rax, .Lsa_invalid
     movq %rdx, %rbx
     cmpq $0, 0(%rbx)
     je .Lsa_invalid
@@ -351,8 +336,7 @@ sse_ant_event:
     SA_GET %r12,.Lsa_type,4
     movq %rax, %r13
     SA_EQ %r13,.Lsa_text_delta,10
-    testq %rax, %rax
-    jnz .Lsa_text_delta_event
+    gas_test_jnz q, %rax, .Lsa_text_delta_event
     SA_EQ %r13,.Lsa_json_delta,16
     testq %rax, %rax
     jz .Lsa_unsupported
@@ -363,11 +347,8 @@ sse_ant_event:
     SA_CHECK %r12,.Lsa_json_keys
     SA_GET %r12,.Lsa_partial,12
     movq %rax, %r14
-    testq %rax, %rax
-    js .Lsa_invalid
-    shlq $5, %rax
-    leaq sa_tokens(%rip), %rsi
-    addq %rax, %rsi
+    gas_test_js q, %rax, .Lsa_invalid
+    gas_index_addr sa_tokens, $5, %rax, %rsi
     movq sa_body(%rip), %rdi
     movq 8(%rbx), %rdx
     shlq $16, %rdx
@@ -380,8 +361,7 @@ sse_ant_event:
     call json_string
     cmpq $-2, %rax
     je .Lsa_capacity_error
-    testq %rax, %rax
-    js .Lsa_invalid
+    gas_test_js q, %rax, .Lsa_invalid
     addq %rax, 16(%rbx)
     call sa_tool_delta_header
     movq %r14, %rdi
@@ -402,8 +382,7 @@ sse_ant_event:
     cmpq $0, sa_finish(%rip)
     jne .Lsa_invalid
     call sa_index
-    testq %rax, %rax
-    js .Lsa_invalid
+    gas_test_js q, %rax, .Lsa_invalid
     movq %rdx, %rbx
     cmpq $0, 0(%rbx)
     je .Lsa_invalid
@@ -426,8 +405,7 @@ sse_ant_event:
     leaq sa_arg_tokens(%rip), %rdx
     movq $32768, %rcx
     call json_parse
-    testq %rax, %rax
-    js .Lsa_invalid
+    gas_test_js q, %rax, .Lsa_invalid
     cmpq $J_OBJECT, sa_arg_tokens+JT_KIND(%rip)
     jne .Lsa_invalid
 .Lsa_block_closed:
@@ -457,20 +435,15 @@ sse_ant_event:
     cmpq $0, sa_finish(%rip)
     jne .Lsa_invalid
     SA_EQ %r13,.Lsa_end_turn,8
-    testq %rax, %rax
-    jnz .Lsa_reason_stop
+    gas_test_jnz q, %rax, .Lsa_reason_stop
     SA_EQ %r13,.Lsa_stop_sequence,13
-    testq %rax, %rax
-    jnz .Lsa_reason_stop
+    gas_test_jnz q, %rax, .Lsa_reason_stop
     SA_EQ %r13,.Lsa_max_tokens,10
-    testq %rax, %rax
-    jnz .Lsa_reason_length
+    gas_test_jnz q, %rax, .Lsa_reason_length
     SA_EQ %r13,.Lsa_tool,8
-    testq %rax, %rax
-    jnz .Lsa_reason_tool
+    gas_test_jnz q, %rax, .Lsa_reason_tool
     SA_EQ %r13,.Lsa_refusal,7
-    testq %rax, %rax
-    jnz .Lsa_reason_filter
+    gas_test_jnz q, %rax, .Lsa_reason_filter
     jmp .Lsa_unsupported
 .Lsa_reason_stop:
     movq $1, sa_finish(%rip)
@@ -487,8 +460,7 @@ sse_ant_event:
     movq $4, sa_finish(%rip)
 .Lsa_delta_usage:
     call sa_usage
-    testq %rax, %rax
-    js .Lsa_invalid
+    gas_test_js q, %rax, .Lsa_invalid
     jmp .Lsa_done
 
 .Lsa_stop_event:
@@ -596,8 +568,7 @@ sa_find:
 .type sa_kind,@function
 sa_kind:
     movq $-1, %rax
-    testq %rdi, %rdi
-    js .Lsa_kind_done
+    gas_test_js q, %rdi, .Lsa_kind_done
     shlq $5, %rdi
     leaq sa_tokens(%rip), %rax
     movq JT_KIND(%rax,%rdi), %rax
@@ -632,15 +603,11 @@ sa_check:
 sa_index:
     subq $8, %rsp
     SA_GET $0,.Lsa_index,5
-    testq %rax, %rax
-    js .Lsa_index_bad
-    shlq $5, %rax
-    leaq sa_tokens(%rip), %rsi
-    addq %rax, %rsi
+    gas_test_js q, %rax, .Lsa_index_bad
+    gas_index_addr sa_tokens, $5, %rax, %rsi
     movq sa_body(%rip), %rdi
     call json_u64
-    testq %rdx, %rdx
-    js .Lsa_index_bad
+    gas_test_js q, %rdx, .Lsa_index_bad
     cmpq $128, %rax
     jae .Lsa_index_bad
     movq %rax, %rdx
@@ -657,11 +624,8 @@ sa_index:
 
 .type sa_raw,@function
 sa_raw:
-    testq %rdi, %rdi
-    js .Lsa_raw_bad
-    shlq $5, %rdi
-    leaq sa_tokens(%rip), %rax
-    addq %rdi, %rax
+    gas_test_js q, %rdi, .Lsa_raw_bad
+    gas_index_addr sa_tokens, $5, %rdi, %rax
     movq JT_START(%rax), %rdx
     movq JT_END(%rax), %rsi
     subq %rdx, %rsi
@@ -676,8 +640,7 @@ sa_raw:
 
 .type sa_string,@function
 sa_string:
-    testq %rdi, %rdi
-    js .Lsa_string_bad
+    gas_test_js q, %rdi, .Lsa_string_bad
     movq %rdi, %rax
     shlq $5, %rax
     leaq sa_tokens(%rip), %rdx
@@ -693,11 +656,8 @@ sa_string:
 # rdi=token, rsi=1 MiB destination -> raw quoted string length.
 .type sa_save_string,@function
 sa_save_string:
-    testq %rdi, %rdi
-    js .Lsa_save_bad
-    shlq $5, %rdi
-    leaq sa_tokens(%rip), %rax
-    addq %rdi, %rax
+    gas_test_js q, %rdi, .Lsa_save_bad
+    gas_index_addr sa_tokens, $5, %rdi, %rax
     cmpq $J_STRING, JT_KIND(%rax)
     jne .Lsa_save_bad
     movq JT_START(%rax), %rdx
@@ -720,9 +680,7 @@ sa_save_string:
 sa_quote_raw:
     cmpq $0, sa_error(%rip)
     jne .Lsa_quote_existing
-    shlq $5, %rdi
-    leaq sa_tokens(%rip), %rax
-    addq %rdi, %rax
+    gas_index_addr sa_tokens, $5, %rdi, %rax
     movq JT_START(%rax), %rdx
     movq JT_END(%rax), %rsi
     subq %rdx, %rsi
@@ -736,8 +694,7 @@ sa_quote_raw:
     subq $8, %rsp
     call json_escape
     addq $8, %rsp
-    testq %rax, %rax
-    js .Lsa_quote_full
+    gas_test_js q, %rax, .Lsa_quote_full
     addq %rax, sa_written(%rip)
     ret
 .Lsa_quote_full:

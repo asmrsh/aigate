@@ -1,5 +1,10 @@
 .ifndef AIGATE_PROTOCOL_GEMINI_INC
 .set AIGATE_PROTOCOL_GEMINI_INC, 1
+.include "asmr-reuse/gas-macros/gas_index_addr.inc"
+.include "asmr-reuse/gas-macros/gas_save_args.inc"
+.include "asmr-reuse/gas-macros/gas_test_jnz.inc"
+.include "asmr-reuse/gas-macros/gas_test_js.inc"
+.include "asmr-reuse/gas-macros/gas_test_jz.inc"
 # Gemini conversion helpers. Included after the shared builders in protocol.s.
 # All symbols remain private to the same assembly translation unit.
 .section .text
@@ -11,8 +16,7 @@ p_g_extra:
     # rdi=Chat object -> Google extra-content object, or -1 when absent.
     GET %rdi,extra
     movq %rax, %r12
-    testq %rax, %rax
-    js .Lp_g_extra_done
+    gas_test_js q, %rax, .Lp_g_extra_done
     CHECK %r12,.Lg_extra_keys,.Lp_g_extra_unsupported
     GET %r12,google
     TAKE_KIND %r12
@@ -66,8 +70,7 @@ p_g_equal_tokens:
     leaq p_string_buf(%rip), %rsi
     movq $1048576, %rdx
     call p_decode
-    testq %rax, %rax
-    js .Lp_g_equal_tokens_invalid
+    gas_test_js q, %rax, .Lp_g_equal_tokens_invalid
     movq %rax, %r13
     DECODE %r12, p_join, 1048576
     cmpq %r13, %rax
@@ -100,12 +103,10 @@ p_g_emit_signature:
     subq $8, %rsp
 
     # rdi=validated Google extra object. Emit a Gemini Part signature.
-    testq %rdi, %rdi
-    js .Lp_g_emit_signature_done
+    gas_test_js q, %rdi, .Lp_g_emit_signature_done
     GET %rdi,signature
     movq %rax, %r12
-    testq %rax, %rax
-    js .Lp_g_emit_signature_done
+    gas_test_js q, %rax, .Lp_g_emit_signature_done
     OUT ",\"thoughtSignature\":"
     movq %r12, %rdi
     call p_g_string
@@ -130,8 +131,7 @@ p_g_chat_signature:
     # rdi=Gemini part. Emit standard Google thought_signature extension.
     GET %rdi,g_signature
     movq %rax, %r12
-    testq %rax, %rax
-    js .Lp_g_chat_signature_done
+    gas_test_js q, %rax, .Lp_g_chat_signature_done
     OUT ",\"extra_content\":{\"google\":{\"thought_signature\":"
     movq %r12, %rdi
     call p_g_string
@@ -160,8 +160,7 @@ p_g_allow_id_marker:
     movq %rax, %r12
     cmpq $-1, %rax
     je .Lp_g_allow_id_marker_done
-    testq %rax, %rax
-    js .Lp_g_allow_id_marker_done
+    gas_test_js q, %rax, .Lp_g_allow_id_marker_done
     CHECK %r12,.Lg_id_marker_keys,.Lp_g_allow_id_marker_unsupported
     GET %r12,id_absent
     movq %rax, %rdi
@@ -190,8 +189,7 @@ p_chat_tools_to_gem:
 
     GET $0,tools
     movq %rax, %r12
-    testq %rax, %rax
-    js .Lctg_choice
+    gas_test_js q, %rax, .Lctg_choice
     movq %rax, %rdi
     call p_kind
     cmpq $J_ARRAY, %rax
@@ -205,13 +203,11 @@ p_chat_tools_to_gem:
     CHECK %r12,.Lchat_tool_keys,.Lp_chat_tools_to_gem_unsupported
     GET %r12,type
     EQ %rax,.Lstr_function
-    testq %rax, %rax
-    jz .Lp_chat_tools_to_gem_unsupported
+    gas_test_jz q, %rax, .Lp_chat_tools_to_gem_unsupported
     GET %r12,function
     movq %rax, %r15
     CHECK %r15,.Lchat_toolfn_keys,.Lp_chat_tools_to_gem_unsupported
-    testq %r14, %r14
-    jz .Lctg_tool
+    gas_test_jz q, %r14, .Lctg_tool
     OUT ","
 .Lctg_tool:
     OUT "{\"name\":"
@@ -220,16 +216,14 @@ p_chat_tools_to_gem:
     call p_g_string
     GET %r15,description
     movq %rax, %rbx
-    testq %rax, %rax
-    js .Lctg_parameters
+    gas_test_js q, %rax, .Lctg_parameters
     OUT ",\"description\":"
     movq %rbx, %rdi
     call p_g_string
 .Lctg_parameters:
     GET %r15,parameters
     movq %rax, %rbx
-    testq %rax, %rax
-    js .Lctg_tool_end
+    gas_test_js q, %rax, .Lctg_tool_end
     movq %rax, %rdi
     call p_kind
     cmpq $J_OBJECT, %rax
@@ -247,18 +241,14 @@ p_chat_tools_to_gem:
 .Lctg_choice:
     GET $0,tool_choice
     movq %rax, %r12
-    testq %rax, %rax
-    js .Lp_chat_tools_to_gem_done
+    gas_test_js q, %rax, .Lp_chat_tools_to_gem_done
     OUT ",\"toolConfig\":{\"functionCallingConfig\":{\"mode\":"
     EQ %r12,.Lstr_auto
-    testq %rax, %rax
-    jnz .Lctg_auto
+    gas_test_jnz q, %rax, .Lctg_auto
     EQ %r12,.Lstr_none
-    testq %rax, %rax
-    jnz .Lctg_none
+    gas_test_jnz q, %rax, .Lctg_none
     EQ %r12,.Lstr_required
-    testq %rax, %rax
-    jz .Lp_chat_tools_to_gem_unsupported
+    gas_test_jz q, %rax, .Lp_chat_tools_to_gem_unsupported
     OUT "\"ANY\""
     jmp .Lctg_end
 .Lctg_auto:
@@ -288,8 +278,7 @@ p_gem_tools_to_chat:
 
     GET $0,tools
     movq %rax, %r12
-    testq %rax, %rax
-    js .Lgtc_choice
+    gas_test_js q, %rax, .Lgtc_choice
     movq %rax, %rdi
     call p_kind
     cmpq $J_ARRAY, %rax
@@ -310,8 +299,7 @@ p_gem_tools_to_chat:
     cmpq %r15, %r13
     jae .Lgtc_next_tool
     CHECK %r13,.Lg_decl_keys,.Lp_gem_tools_to_chat_unsupported
-    testq %r14, %r14
-    jz .Lgtc_decl
+    gas_test_jz q, %r14, .Lgtc_decl
     OUT ","
 .Lgtc_decl:
     OUT "{\"type\":\"function\",\"function\":{\"name\":"
@@ -320,8 +308,7 @@ p_gem_tools_to_chat:
     call p_g_string
     GET %r13,description
     movq %rax, %rbx
-    testq %rax, %rax
-    js .Lgtc_parameters
+    gas_test_js q, %rax, .Lgtc_parameters
     OUT ",\"description\":"
     movq %rbx, %rdi
     call p_g_string
@@ -329,8 +316,7 @@ p_gem_tools_to_chat:
     GET %r13,parameters
     movq %rax, %rbx
     GET %r13,g_schema
-    testq %rax, %rax
-    js .Lgtc_proto_schema
+    gas_test_js q, %rax, .Lgtc_proto_schema
     testq %rbx, %rbx
     jns .Lp_gem_tools_to_chat_invalid
     TAKE_KIND %rbx
@@ -341,8 +327,7 @@ p_gem_tools_to_chat:
     call p_raw
     jmp .Lgtc_decl_end
 .Lgtc_proto_schema:
-    testq %rbx, %rbx
-    js .Lgtc_decl_end
+    gas_test_js q, %rbx, .Lgtc_decl_end
     OUT ",\"parameters\":"
     movq %rbx, %rdi
     call p_g_schema
@@ -359,8 +344,7 @@ p_gem_tools_to_chat:
 .Lgtc_choice:
     GET $0,g_config
     movq %rax, %r12
-    testq %rax, %rax
-    js .Lp_gem_tools_to_chat_done
+    gas_test_js q, %rax, .Lp_gem_tools_to_chat_done
     CHECK %r12,.Lg_config_keys,.Lp_gem_tools_to_chat_unsupported
     GET %r12,g_callconfig
     movq %rax, %r12
@@ -369,14 +353,11 @@ p_gem_tools_to_chat:
     movq %rax, %r12
     OUT ",\"tool_choice\":"
     EQ %r12,.Lstr_g_auto
-    testq %rax, %rax
-    jnz .Lgtc_auto
+    gas_test_jnz q, %rax, .Lgtc_auto
     EQ %r12,.Lstr_g_none
-    testq %rax, %rax
-    jnz .Lgtc_none
+    gas_test_jnz q, %rax, .Lgtc_none
     EQ %r12,.Lstr_g_any
-    testq %rax, %rax
-    jz .Lp_gem_tools_to_chat_unsupported
+    gas_test_jz q, %rax, .Lp_gem_tools_to_chat_unsupported
     OUT "\"required\""
     jmp .Lp_gem_tools_to_chat_done
 .Lgtc_auto:
@@ -425,15 +406,13 @@ p_g_schema_walk:
     subq $8, %rsp
 
     # mode 0 schema; mode 1 arbitrary property names mapping to schemas.
-    movq %rdi, %r12
-    movq %rsi, %rbp
+    gas_save_args r12, rbp
     call p_kind
     cmpq $J_ARRAY, %rax
     je .Lgsw_array
     cmpq $J_OBJECT, %rax
     jne .Lp_g_schema_walk_invalid
-    testq %rbp, %rbp
-    jnz .Lgsw_object
+    gas_test_jnz q, %rbp, .Lgsw_object
     CHECK %r12,.Lg_schema_keys,.Lp_g_schema_walk_unsupported
 .Lgsw_object:
     INIT_ITEMS %r12, %r13
@@ -442,36 +421,28 @@ p_g_schema_walk:
 .Lgsw_loop:
     cmpq %r13, %r12
     jae .Lgsw_object_end
-    testq %r14, %r14
-    jz .Lgsw_key
+    gas_test_jz q, %r14, .Lgsw_key
     OUT ","
 .Lgsw_key:
     movq %r12, %rdi
     call p_raw
     OUT ":"
     leaq 1(%r12), %r15
-    testq %rbp, %rbp
-    jnz .Lgsw_nested
+    gas_test_jnz q, %rbp, .Lgsw_nested
     EQ %r12,.Lk_type
-    testq %rax, %rax
-    jnz .Lgsw_type
+    gas_test_jnz q, %rax, .Lgsw_type
     EQ %r12,.Lk_properties
-    testq %rax, %rax
-    jnz .Lgsw_properties
+    gas_test_jnz q, %rax, .Lgsw_properties
     EQ %r12,.Lk_items
-    testq %rax, %rax
-    jnz .Lgsw_nested
+    gas_test_jnz q, %rax, .Lgsw_nested
     EQ %r12,.Lk_anyof
-    testq %rax, %rax
-    jnz .Lgsw_nested
+    gas_test_jnz q, %rax, .Lgsw_nested
     EQ %r12,.Lk_additional
-    testq %rax, %rax
-    jnz .Lgsw_additional
+    gas_test_jnz q, %rax, .Lgsw_additional
     movq %r12, %rdi
     movq %r15, %rsi
     call p_g_schema_bound
-    testq %rax, %rax
-    js .Lp_g_schema_walk_done
+    gas_test_js q, %rax, .Lp_g_schema_walk_done
 .Lgsw_raw:
     movq %r15, %rdi
     call p_raw
@@ -509,14 +480,12 @@ p_g_schema_walk:
     movq %r15, %rdi
     movq %rbx, %rsi
     call p_equals
-    testq %rax, %rax
-    jnz .Lgsw_type_emit
+    gas_test_jnz q, %rax, .Lgsw_type_emit
     movq 0(%rsp), %rdx
     leaq 1(%rbx,%rdx), %rsi
     movq %r15, %rdi
     call p_equals
-    testq %rax, %rax
-    jnz .Lgsw_type_emit
+    gas_test_jnz q, %rax, .Lgsw_type_emit
     movq 0(%rsp), %rax
     leaq 2(%rbx,%rax,2), %rbx
     jmp .Lgsw_type_try
@@ -534,16 +503,14 @@ p_g_schema_walk:
     OUT "}"
     jmp .Lp_g_schema_walk_done
 .Lgsw_array:
-    testq %rbp, %rbp
-    jnz .Lp_g_schema_walk_invalid
+    gas_test_jnz q, %rbp, .Lp_g_schema_walk_invalid
     INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     OUT "["
 .Lgsw_array_loop:
     cmpq %r13, %r12
     jae .Lgsw_array_end
-    testq %r14, %r14
-    jz .Lgsw_array_item
+    gas_test_jz q, %r14, .Lgsw_array_item
     OUT ","
 .Lgsw_array_item:
     movq %r12, %rdi
@@ -585,26 +552,22 @@ p_chat_gem_inner:
 .Lcgi_loop:
     cmpq %r13, %r12
     jae .Lcgi_return_count
-    testq %r14, %r14
-    jz .Lcgi_type
+    gas_test_jz q, %r14, .Lcgi_type
     OUT ","
 .Lcgi_type:
     GET %r12,type
     movq %rax, %r15
     EQ %r15,.Lstr_image_url
-    testq %rax, %rax
-    jnz .Lcgi_image
+    gas_test_jnz q, %rax, .Lcgi_image
     EQ %r15,.Lstr_text
-    testq %rax, %rax
-    jz .Lp_chat_gem_inner_unsupported
+    gas_test_jz q, %rax, .Lp_chat_gem_inner_unsupported
     CHECK %r12,.Lg_chat_text_keys,.Lp_chat_gem_inner_unsupported
     movq %r12, %rdi
     call p_g_extra
     movq %rax, %rbx
     cmpq $-1, %rax
     je .Lcgi_text
-    testq %rax, %rax
-    js .Lp_chat_gem_inner_done
+    gas_test_js q, %rax, .Lp_chat_gem_inner_done
     CHECK %rbx,.Lg_sig_keys,.Lp_chat_gem_inner_unsupported
 .Lcgi_text:
     OUT "{\"text\":"
@@ -655,8 +618,7 @@ p_chat_gem_image:
     movq %rax, 0(%rsp)
     cmpq $-1, %rax
     je .Lcgim_url
-    testq %rax, %rax
-    js .Lp_chat_gem_image_done
+    gas_test_js q, %rax, .Lp_chat_gem_image_done
     CHECK %rax,.Lg_image_extra_keys,.Lp_chat_gem_image_unsupported
 .Lcgim_url:
     GET %r12,image_url
@@ -668,8 +630,7 @@ p_chat_gem_image:
     GET %r13,url
     movq %rax, %r14
     DECODE %rax, p_string_buf, 1048576
-    testq %rax, %rax
-    js .Lp_chat_gem_image_invalid
+    gas_test_js q, %rax, .Lp_chat_gem_image_invalid
     movq %rax, %r15
     leaq p_string_buf(%rip), %rbx
     cmpq $5, %r15
@@ -698,8 +659,7 @@ p_chat_gem_image:
     cmpq %rax, (%rbx,%r13)
     jne .Lp_chat_gem_image_unsupported
     movq 0(%rsp), %rdi
-    testq %rdi, %rdi
-    js .Lcgim_inline
+    gas_test_js q, %rdi, .Lcgim_inline
     GET %rdi,g_extra_mime
     testq %rax, %rax
     jns .Lp_chat_gem_image_unsupported
@@ -721,16 +681,13 @@ p_chat_gem_image:
     movq %r14, %rdi
     call p_raw
     movq 0(%rsp), %rdi
-    testq %rdi, %rdi
-    js .Lcgim_file_end
+    gas_test_js q, %rdi, .Lcgim_file_end
     GET %rdi,g_extra_mime
     movq %rax, %r13
-    testq %rax, %rax
-    js .Lcgim_file_end
+    gas_test_js q, %rax, .Lcgim_file_end
     movq %rax, %rdi
     call p_g_image_mime
-    testq %rax, %rax
-    js .Lp_chat_gem_image_done
+    gas_test_js q, %rax, .Lp_chat_gem_image_done
     OUT ",\"mimeType\":"
     movq %r13, %rdi
     call p_raw
@@ -792,15 +749,13 @@ p_gem_image:
     movq %rdi, %r12
     GET %r12,g_inline
     movq %rax, %r13
-    testq %rax, %rax
-    js .Lgim_file
+    gas_test_js q, %rax, .Lgim_file
     CHECK %r13,.Lg_inline_keys,.Lp_gem_image_unsupported
     GET %r13,g_mime
     movq %rax, %r14
     movq %rax, %rdi
     call p_g_image_mime
-    testq %rax, %rax
-    js .Lp_gem_image_done
+    gas_test_js q, %rax, .Lp_gem_image_done
     leaq p_join(%rip), %rbx
     movl $0x61746164, (%rbx)
     movb $58, 4(%rbx)
@@ -808,8 +763,7 @@ p_gem_image:
     leaq 5(%rbx), %rsi
     movq $1048563, %rdx
     call p_decode
-    testq %rax, %rax
-    js .Lp_gem_image_invalid
+    gas_test_js q, %rax, .Lp_gem_image_invalid
     leaq 5(%rax), %r15
     movabsq $0x2c3436657361623b, %rax
     movq %rax, (%rbx,%r15)
@@ -820,8 +774,7 @@ p_gem_image:
     movq $1048576, %rdx
     subq %r15, %rdx
     call p_decode
-    testq %rax, %rax
-    js .Lp_gem_image_invalid
+    gas_test_js q, %rax, .Lp_gem_image_invalid
     addq %rax, %r15
     OUT "{\"type\":\"image_url\",\"image_url\":{\"url\":"
     movq %rbx, %rdi
@@ -838,27 +791,23 @@ p_gem_image:
     CHECK %r13,.Lg_file_keys,.Lp_gem_image_unsupported
     GET %r13,g_mime
     movq %rax, %r14
-    testq %rax, %rax
-    js .Lgim_file_emit
+    gas_test_js q, %rax, .Lgim_file_emit
     movq %rax, %rdi
     call p_g_image_mime
-    testq %rax, %rax
-    js .Lp_gem_image_done
+    gas_test_js q, %rax, .Lp_gem_image_done
 .Lgim_file_emit:
     OUT "{\"type\":\"image_url\",\"image_url\":{\"url\":"
     GET %r13,g_uri
     movq %rax, %rdi
     call p_g_string
     OUT "}"
-    testq %r14, %r14
-    js .Lgim_file_sig_only
+    gas_test_js q, %r14, .Lgim_file_sig_only
     OUT ",\"extra_content\":{\"google\":{\"mime_type\":"
     movq %r14, %rdi
     call p_raw
     GET %r12,g_signature
     movq %rax, %r15
-    testq %rax, %rax
-    js .Lgim_extra_end
+    gas_test_js q, %rax, .Lgim_extra_end
     OUT ",\"thought_signature\":"
     movq %r15, %rdi
     call p_g_string
@@ -895,40 +844,34 @@ p_gem_part_type:
     xorq %r13, %r13
     xorq %r14, %r14
     GET %r12,text
-    testq %rax, %rax
-    js .Lgpt_inline
+    gas_test_js q, %rax, .Lgpt_inline
     incq %r13
     movq $1, %r14
 .Lgpt_inline:
     GET %r12,g_inline
-    testq %rax, %rax
-    js .Lgpt_file
+    gas_test_js q, %rax, .Lgpt_file
     incq %r13
     movq $2, %r14
 .Lgpt_file:
     GET %r12,g_file
-    testq %rax, %rax
-    js .Lgpt_call
+    gas_test_js q, %rax, .Lgpt_call
     incq %r13
     movq $3, %r14
 .Lgpt_call:
     GET %r12,g_call
-    testq %rax, %rax
-    js .Lgpt_result
+    gas_test_js q, %rax, .Lgpt_result
     incq %r13
     movq $4, %r14
 .Lgpt_result:
     GET %r12,g_result
-    testq %rax, %rax
-    js .Lgpt_count
+    gas_test_js q, %rax, .Lgpt_count
     incq %r13
     movq $5, %r14
 .Lgpt_count:
     cmpq $1, %r13
     jne .Lp_gem_part_type_unsupported
     GET %r12,g_signature
-    testq %rax, %rax
-    js .Lgpt_return
+    gas_test_js q, %rax, .Lgpt_return
     movq %rax, %rdi
     call p_kind
     cmpq $J_STRING, %rax
@@ -954,8 +897,7 @@ p_gem_content:
     subq $8, %rsp
 
     # rdi=Content, rsi=whether assistant function-call parts may be skipped.
-    movq %rdi, %r12
-    movq %rsi, %rbp
+    gas_save_args r12, rbp
     CHECK %r12,.Lgem_content_keys,.Lp_gem_content_unsupported
     GET %r12,parts
     TAKE_KIND %r12
@@ -974,13 +916,10 @@ p_gem_content:
     je .Lgnc_call
     cmpq $5, %rax
     je .Lp_gem_content_unsupported
-    testq %rax, %rax
-    js .Lp_gem_content_done
-    testq %r15, %r15
-    jnz .Lp_gem_content_unsupported
+    gas_test_js q, %rax, .Lp_gem_content_done
+    gas_test_jnz q, %r15, .Lp_gem_content_unsupported
     movq %rax, %rbx
-    testq %r14, %r14
-    jz .Lgnc_emit
+    gas_test_jz q, %r14, .Lgnc_emit
     OUT ","
 .Lgnc_emit:
     cmpq $1, %rbx
@@ -1000,8 +939,7 @@ p_gem_content:
     incq %r14
     jmp .Lgnc_next
 .Lgnc_call:
-    testq %rbp, %rbp
-    jz .Lp_gem_content_unsupported
+    gas_test_jz q, %rbp, .Lp_gem_content_unsupported
     movq $1, %r15
 .Lgnc_next:
     ADVANCE_TOKEN %r12
@@ -1048,11 +986,9 @@ p_gem_join:
     je .Lgnj_call
     cmpq $1, %rax
     jne .Lp_gem_join_unsupported
-    testq %r15, %r15
-    jnz .Lp_gem_join_unsupported
+    gas_test_jnz q, %r15, .Lp_gem_join_unsupported
     GET %r12,g_signature
-    testq %rax, %rax
-    js .Lgnj_text
+    gas_test_js q, %rax, .Lgnj_text
     movq $1, p_g_has_signature(%rip)
 .Lgnj_text:
     GET %r12,text
@@ -1062,8 +998,7 @@ p_gem_join:
     movq $1048576, %rdx
     subq %r14, %rdx
     call p_decode
-    testq %rax, %rax
-    js .Lp_gem_join_invalid
+    gas_test_js q, %rax, .Lp_gem_join_invalid
     addq %rax, %r14
     jmp .Lgnj_next
 .Lgnj_call:
@@ -1109,8 +1044,7 @@ p_gem_text_parts:
     GET %r12,g_call
     testq %rax, %rax
     jns .Lgtp_next
-    testq %r14, %r14
-    jz .Lgtp_emit
+    gas_test_jz q, %r14, .Lgtp_emit
     OUT ","
 .Lgtp_emit:
     movq %r12, %rdi
@@ -1141,8 +1075,7 @@ p_g_id:
 
     movq %rdi, %r12
     movq 0(%r12), %rdi
-    testq %rdi, %rdi
-    js .Lgid_synthetic
+    gas_test_js q, %rdi, .Lgid_synthetic
     call p_raw
     jmp .Lp_g_id_done
 .Lgid_synthetic:
@@ -1180,19 +1113,15 @@ p_gem_calls:
     jae .Lgncall_end
     GET %r12,g_call
     movq %rax, %r15
-    testq %rax, %rax
-    js .Lgncall_next
+    gas_test_js q, %rax, .Lgncall_next
     CHECK %r15,.Lg_call_keys,.Lp_gem_calls_unsupported
     movq p_g_count(%rip), %rax
     cmpq $128, %rax
     jae .Lp_gem_calls_unsupported
-    shlq $5, %rax
-    leaq p_g_map(%rip), %rbx
-    addq %rax, %rbx
+    gas_index_addr p_g_map, $5, %rax, %rbx
     GET %r15,id
     movq %rax, 0(%rbx)
-    testq %rax, %rax
-    js .Lgncall_name
+    gas_test_js q, %rax, .Lgncall_name
     movq %rax, %rdi
     call p_kind
     cmpq $J_STRING, %rax
@@ -1205,12 +1134,10 @@ p_gem_calls:
     shlq $5, %rax
     leaq p_g_map(%rip), %rdx
     movq 0(%rdx,%rax), %rsi
-    testq %rsi, %rsi
-    js .Lgncall_unique_next
+    gas_test_js q, %rsi, .Lgncall_unique_next
     movq 0(%rbx), %rdi
     call p_g_equal_tokens
-    testq %rax, %rax
-    jnz .Lp_gem_calls_invalid
+    gas_test_jnz q, %rax, .Lp_gem_calls_invalid
 .Lgncall_unique_next:
     incq %rbp
     jmp .Lgncall_unique
@@ -1225,8 +1152,7 @@ p_gem_calls:
     movq %rax, 16(%rbx)
     movq $0, 24(%rbx)
     incq p_g_count(%rip)
-    testq %r14, %r14
-    jnz .Lgncall_comma
+    gas_test_jnz q, %r14, .Lgncall_comma
     OUT ",\"tool_calls\":["
     jmp .Lgncall_emit
 .Lgncall_comma:
@@ -1241,8 +1167,7 @@ p_gem_calls:
     OUT ",\"arguments\":"
     GET %r15,g_args
     movq %rax, %rbp
-    testq %rax, %rax
-    js .Lgncall_empty_args
+    gas_test_js q, %rax, .Lgncall_empty_args
     movq %rax, %rdi
     call p_kind
     cmpq $J_OBJECT, %rax
@@ -1258,15 +1183,13 @@ p_gem_calls:
     movq %rax, %rbp
     cmpq $0, 0(%rbx)
     jl .Lgncall_extra
-    testq %rbp, %rbp
-    js .Lgncall_call_end
+    gas_test_js q, %rbp, .Lgncall_call_end
 .Lgncall_extra:
     OUT ",\"extra_content\":{\"google\":{"
     cmpq $0, 0(%rbx)
     jge .Lgncall_signature
     OUT "\"id_absent\":true"
-    testq %rbp, %rbp
-    js .Lgncall_extra_end
+    gas_test_js q, %rbp, .Lgncall_extra_end
     OUT ","
 .Lgncall_signature:
     OUT "\"thought_signature\":"
@@ -1281,8 +1204,7 @@ p_gem_calls:
     ADVANCE_TOKEN %r12
     jmp .Lgncall_loop
 .Lgncall_end:
-    testq %r14, %r14
-    jz .Lgncall_count
+    gas_test_jz q, %r14, .Lgncall_count
     OUT "]"
 .Lgncall_count:
     movq %r14, %rax
@@ -1312,8 +1234,7 @@ p_g_find_result:
     jne .Lp_g_find_result_invalid
     GET %r12,id
     movq %rax, %r14
-    testq %rax, %rax
-    js .Lgfr_begin
+    gas_test_js q, %rax, .Lgfr_begin
     movq %rax, %rdi
     call p_kind
     cmpq $J_STRING, %rax
@@ -1327,35 +1248,29 @@ p_g_find_result:
     jae .Lgfr_end
     cmpq $0, 24(%rbx)
     jne .Lgfr_next
-    testq %r14, %r14
-    js .Lgfr_name
+    gas_test_js q, %r14, .Lgfr_name
     movq 0(%rbx), %rsi
-    testq %rsi, %rsi
-    js .Lgfr_next
+    gas_test_js q, %rsi, .Lgfr_next
     movq %r14, %rdi
     call p_g_equal_tokens
-    testq %rax, %rax
-    jz .Lgfr_next
+    gas_test_jz q, %rax, .Lgfr_next
 .Lgfr_name:
     movq %r13, %rdi
     movq 8(%rbx), %rsi
     call p_g_equal_tokens
-    testq %rax, %rax
-    jnz .Lgfr_found
+    gas_test_jnz q, %rax, .Lgfr_found
     testq %r14, %r14
     jns .Lp_g_find_result_invalid
     jmp .Lgfr_next
 .Lgfr_found:
-    testq %r15, %r15
-    jnz .Lp_g_find_result_unsupported
+    gas_test_jnz q, %r15, .Lp_g_find_result_unsupported
     movq %rbx, %r15
 .Lgfr_next:
     incq %rbp
     addq $32, %rbx
     jmp .Lgfr_loop
 .Lgfr_end:
-    testq %r15, %r15
-    jz .Lp_g_find_result_invalid
+    gas_test_jz q, %r15, .Lp_g_find_result_invalid
     movq $1, 24(%r15)
     movq %r15, %rax
 
@@ -1380,11 +1295,9 @@ p_gem_results:
     movq %rdi, %r12
     CHECK %r12,.Lgem_content_keys,.Lp_gem_results_unsupported
     GET %r12,role
-    testq %rax, %rax
-    js .Lgres_parts
+    gas_test_js q, %rax, .Lgres_parts
     EQ %rax,.Lstr_user
-    testq %rax, %rax
-    jz .Lp_gem_results_unsupported
+    gas_test_jz q, %rax, .Lp_gem_results_unsupported
 .Lgres_parts:
     GET %r12,parts
     TAKE_KIND %r12
@@ -1403,11 +1316,9 @@ p_gem_results:
     CHECK %r15,.Lg_result_keys,.Lp_gem_results_unsupported
     movq %r15, %rdi
     call p_g_find_result
-    testq %rax, %rax
-    js .Lp_gem_results_done
+    gas_test_js q, %rax, .Lp_gem_results_done
     movq %rax, %rbx
-    testq %r14, %r14
-    jz .Lgres_open
+    gas_test_jz q, %r14, .Lgres_open
     OUT ","
 .Lgres_open:
     OUT "{\"role\":\"tool\",\"tool_call_id\":"
@@ -1452,8 +1363,7 @@ p_g_add_chat_call:
     CHECK %r12,.Lchat_call_keys,.Lp_g_add_chat_call_unsupported
     GET %r12,type
     EQ %rax,.Lstr_function
-    testq %rax, %rax
-    jz .Lp_g_add_chat_call_unsupported
+    gas_test_jz q, %rax, .Lp_g_add_chat_call_unsupported
     GET %r12,function
     movq %rax, %rbx
     CHECK %rbx,.Lchat_fn_keys,.Lp_g_add_chat_call_unsupported
@@ -1470,13 +1380,11 @@ p_g_add_chat_call:
     call p_g_extra
     cmpq $-1, %rax
     je .Lgacc_map
-    testq %rax, %rax
-    js .Lp_g_add_chat_call_done
+    gas_test_js q, %rax, .Lp_g_add_chat_call_done
     movq %rax, %rbx
     CHECK %rbx,.Lg_call_extra_keys,.Lp_g_add_chat_call_unsupported
     GET %rbx,id_absent
-    testq %rax, %rax
-    js .Lgacc_map
+    gas_test_js q, %rax, .Lgacc_map
     movq %rax, %rdi
     call p_kind
     cmpq $J_FALSE, %rax
@@ -1495,8 +1403,7 @@ p_g_add_chat_call:
     movq %r13, %rdi
     movq 0(%rbx), %rsi
     call p_g_equal_tokens
-    testq %rax, %rax
-    jnz .Lp_g_add_chat_call_invalid
+    gas_test_jnz q, %rax, .Lp_g_add_chat_call_invalid
     incq %rbp
     addq $32, %rbx
     jmp .Lgacc_unique
@@ -1525,10 +1432,8 @@ p_chat_gem_calls:
     gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
-    movq %rdi, %r12
-    movq %rsi, %r14
-    testq %rdi, %rdi
-    js .Lcgc_count
+    gas_save_args r12, r14
+    gas_test_js q, %rdi, .Lcgc_count
     call p_kind
     cmpq $J_ARRAY, %rax
     jne .Lp_chat_gem_calls_invalid
@@ -1538,11 +1443,9 @@ p_chat_gem_calls:
     jae .Lcgc_count
     movq %r12, %rdi
     call p_g_add_chat_call
-    testq %rax, %rax
-    js .Lp_chat_gem_calls_done
+    gas_test_js q, %rax, .Lp_chat_gem_calls_done
     movq %rax, %rbx
-    testq %r14, %r14
-    jz .Lcgc_open
+    gas_test_jz q, %r14, .Lcgc_open
     OUT ","
 .Lcgc_open:
     OUT "{\"functionCall\":{"
@@ -1604,8 +1507,7 @@ p_chat_gem_result:
     movq %rax, 0(%rsp)
     cmpq $-1, %rax
     je .Lcgres_find
-    testq %rax, %rax
-    js .Lp_chat_gem_result_done
+    gas_test_js q, %rax, .Lp_chat_gem_result_done
     CHECK %rax,.Lg_sig_keys,.Lp_chat_gem_result_unsupported
 .Lcgres_find:
     xorq %rbp, %rbp
@@ -1618,8 +1520,7 @@ p_chat_gem_result:
     movq %r13, %rdi
     movq 0(%rbx), %rsi
     call p_g_equal_tokens
-    testq %rax, %rax
-    jnz .Lcgres_found
+    gas_test_jnz q, %rax, .Lcgres_found
 .Lcgres_next:
     incq %rbp
     addq $32, %rbx
@@ -1642,16 +1543,14 @@ p_chat_gem_result:
     movq %rax, %r14
     movq %rax, %rdi
     call p_g_result_text
-    testq %rax, %rax
-    js .Lp_chat_gem_result_done
+    gas_test_js q, %rax, .Lp_chat_gem_result_done
     movq %rax, %r15
     leaq p_string_buf(%rip), %rdi
     movq %rax, %rsi
     leaq p_nested_tokens(%rip), %rdx
     movq $32768, %rcx
     call json_parse
-    testq %rax, %rax
-    js .Lcgres_wrap
+    gas_test_js q, %rax, .Lcgres_wrap
     cmpq $J_OBJECT, p_nested_tokens+JT_KIND(%rip)
     jne .Lcgres_wrap
     leaq p_string_buf(%rip), %rdi
@@ -1690,8 +1589,7 @@ p_g_replay_parts:
     # Verify a signed response's visible text before reusing its exact parts.
     movq %rdi, %r12
     DECODE %rsi, p_string_buf, 1048576
-    testq %rax, %rax
-    js .Lp_g_replay_parts_unsupported
+    gas_test_js q, %rax, .Lp_g_replay_parts_unsupported
     movq %rax, %r15
     movq %r12, 0(%rsp)
     movq %r12, %rdi
@@ -1716,8 +1614,7 @@ p_g_replay_parts:
     movq $1048576, %rdx
     subq %r14, %rdx
     call p_decode
-    testq %rax, %rax
-    js .Lp_g_replay_parts_invalid
+    gas_test_js q, %rax, .Lp_g_replay_parts_invalid
     addq %rax, %r14
     incq %rbp
     ADVANCE_TOKEN %r12
@@ -1731,9 +1628,7 @@ p_g_replay_parts:
     repe cmpsb
     jne .Lp_g_replay_parts_unsupported
     movq 0(%rsp), %rax
-    shlq $5, %rax
-    leaq p_tokens(%rip), %rdx
-    addq %rax, %rdx
+    gas_index_addr p_tokens, $5, %rax, %rdx
     movq JT_START(%rdx), %rdi
     incq %rdi
     movq JT_END(%rdx), %rsi
@@ -1767,15 +1662,13 @@ p_chat_gem_parts:
     movq %rax, %r13
     cmpq $-1, %rax
     je .Lcgp_normal
-    testq %rax, %rax
-    js .Lp_chat_gem_parts_done
+    gas_test_js q, %rax, .Lp_chat_gem_parts_done
     CHECK %r13,.Lg_message_extra_keys,.Lp_chat_gem_parts_unsupported
     GET %r13,text_parts
     movq %rax, %rbx
     GET %r13,signature
     movq %rax, %r15
-    testq %rbx, %rbx
-    js .Lcgp_signature
+    gas_test_js q, %rbx, .Lcgp_signature
     testq %r15, %r15
     jns .Lp_chat_gem_parts_unsupported
     OUT "["
@@ -1786,8 +1679,7 @@ p_chat_gem_parts:
     movq %rax, %r14
     jmp .Lcgp_calls
 .Lcgp_signature:
-    testq %r15, %r15
-    js .Lcgp_normal
+    gas_test_js q, %r15, .Lcgp_normal
     OUT "[{\"text\":"
     GET %r12,content
     movq %rax, %rdi
@@ -1831,8 +1723,7 @@ p_g_schema_bound:
     gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
-    movq %rdi, %r12
-    movq %rsi, %r13
+    gas_save_args r12, r13
     xorq %r14, %r14
     leaq .Lg_schema_bounds(%rip), %rbx
 .Lgsb_loop:
@@ -1849,8 +1740,7 @@ p_g_schema_bound:
     movq %r12, %rdi
     movq %rbx, %rsi
     call p_equals
-    testq %rax, %rax
-    jnz .Lgsb_check
+    gas_test_jnz q, %rax, .Lgsb_check
     movq 0(%rsp), %rax
     leaq 1(%rbx,%rax), %rbx
     incq %r14
@@ -1862,13 +1752,10 @@ p_g_schema_bound:
     jne .Lp_g_schema_bound_unsupported
     cmpq $6, %r14
     jae .Lgsb_ok
-    shlq $5, %r13
-    leaq p_tokens(%rip), %rsi
-    addq %r13, %rsi
+    gas_index_addr p_tokens, $5, %r13, %rsi
     movq p_body(%rip), %rdi
     call json_u64
-    testq %rdx, %rdx
-    js .Lp_g_schema_bound_unsupported
+    gas_test_js q, %rdx, .Lp_g_schema_bound_unsupported
 .Lgsb_ok:
     xorq %rax, %rax
 
@@ -1903,8 +1790,7 @@ p_g_result_text:
     CHECK %r12,.Lg_chat_text_keys,.Lp_g_result_text_unsupported
     GET %r12,type
     EQ %rax,.Lstr_text
-    testq %rax, %rax
-    jz .Lp_g_result_text_unsupported
+    gas_test_jz q, %rax, .Lp_g_result_text_unsupported
     GET %r12,extra
     testq %rax, %rax
     jns .Lp_g_result_text_unsupported
@@ -1915,8 +1801,7 @@ p_g_result_text:
     movq $1048576, %rdx
     subq %r14, %rdx
     call p_decode
-    testq %rax, %rax
-    js .Lp_g_result_text_invalid
+    gas_test_js q, %rax, .Lp_g_result_text_invalid
     addq %rax, %r14
     ADVANCE_TOKEN %r12
     jmp .Lgrt_loop
@@ -1925,8 +1810,7 @@ p_g_result_text:
     jmp .Lp_g_result_text_done
 .Lgrt_string:
     DECODE %r12, p_string_buf, 1048576
-    testq %rax, %rax
-    js .Lp_g_result_text_invalid
+    gas_test_js q, %rax, .Lp_g_result_text_invalid
 
     jmp .Lp_g_result_text_done
 .Lp_g_result_text_invalid:
