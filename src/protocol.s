@@ -1708,24 +1708,7 @@ p_res_chat_call:
 
 .type p_uint,@function
 p_uint:
-    subq $40, %rsp
-    leaq 40(%rsp), %r9
-    xorq %r10, %r10
-    movq %rdi, %rax
-    movq $10, %r8
-.Luint_loop:
-    xorq %rdx, %rdx
-    divq %r8
-    addb $48, %dl
-    decq %r9
-    movb %dl, (%r9)
-    incq %r10
-    testq %rax, %rax
-    jnz .Luint_loop
-    movq %r9, %rdi
-    movq %r10, %rsi
-    call p_emit
-    addq $40, %rsp
+    a_emit_uint p_emit
     ret
 .size p_uint,.-p_uint
 

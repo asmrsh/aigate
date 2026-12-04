@@ -12,6 +12,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 class ProtocolTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        subprocess.run(["asmr", "sync"], cwd=ROOT, check=True)
+        archive = ROOT / ".asmr/lib/libasmr-reuse.a"
         cls.temp = tempfile.TemporaryDirectory(prefix="aigate-protocol-")
         build = pathlib.Path(cls.temp.name)
         objects = []
@@ -21,7 +23,7 @@ class ProtocolTests(unittest.TestCase):
                             "-I", str(ROOT / ".asmr/include"), "-o", str(obj), str(source)], check=True)
             objects.append(str(obj))
         cls.binary = build / "protocol-test"
-        subprocess.run(["ld", "-z", "noexecstack", "-o", str(cls.binary), *objects], check=True)
+        subprocess.run(["ld", "-z", "noexecstack", "-o", str(cls.binary), *objects, str(archive)], check=True)
 
     @classmethod
     def tearDownClass(cls):

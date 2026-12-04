@@ -1425,22 +1425,7 @@ st_text:
     popq %rbx
     ret
 st_uint:
-    subq $40, %rsp
-    movq %rdi, %rax
-    leaq 31(%rsp), %r8
-    movb $0, (%r8)
-    movq $10, %r9
-.Lju_digit:
-    xorq %rdx, %rdx
-    divq %r9
-    addb $'0', %dl
-    decq %r8
-    movb %dl, (%r8)
-    testq %rax, %rax
-    jnz .Lju_digit
-    movq %r8, %rdi
-    call st_text
-    addq $40, %rsp
+    a_emit_uint st_text
     ret
 st_sint:
     testq %rdi, %rdi

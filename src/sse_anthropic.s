@@ -749,24 +749,7 @@ sa_quote_raw:
 
 .type sa_uint,@function
 sa_uint:
-    subq $40, %rsp
-    movq %rdi, %rax
-    leaq 32(%rsp), %r8
-    movq %r8, %r9
-    movq $10, %r10
-.Lsa_uint_loop:
-    xorq %rdx, %rdx
-    divq %r10
-    addb $48, %dl
-    decq %r8
-    movb %dl, (%r8)
-    testq %rax, %rax
-    jnz .Lsa_uint_loop
-    movq %r8, %rdi
-    movq %r9, %rsi
-    subq %r8, %rsi
-    call sa_emit
-    addq $40, %rsp
+    a_emit_uint sa_emit
     ret
 .size sa_uint,.-sa_uint
 

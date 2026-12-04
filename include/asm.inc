@@ -46,6 +46,17 @@
     call \target
 .endm
 
+# Format %rdi into a stack buffer, then pass its address and length to the writer.
+.macro a_emit_uint target
+    subq $24, %rsp
+    movq %rsp, %rsi
+    call mem_u64_to_dec
+    movq %rsp, %rdi
+    movq %rax, %rsi
+    call \target
+    addq $24, %rsp
+.endm
+
 .macro a_check_keys target, object, keys, failure
     movq \object, %rdi
     leaq \keys(%rip), %rsi
