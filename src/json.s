@@ -787,18 +787,7 @@ json_u64:
     xorl %eax, %eax
 .Lu64_loop:
     movzbl (%rdi,%r10), %ecx
-    subl $48, %ecx
-    cmpl $9, %ecx
-    ja .Lu64_bad
-    cmpq %r8, %rax
-    ja .Lu64_bad
-    jb .Lu64_accumulate
-    cmpl $5, %ecx
-    ja .Lu64_bad
-.Lu64_accumulate:
-    imulq $10, %rax, %rax
-    addq %rcx, %rax
-    incq %r10
+    a_u64_digit %ecx, %rcx, %r10, .Lu64_bad
     cmpq %r11, %r10
     jb .Lu64_loop
     xorl %edx, %edx

@@ -116,18 +116,7 @@ a_u64:
     movzbl (%rdi,%rcx), %edx
     testb %dl, %dl
     je .Lu64_end
-    subl $48, %edx
-    cmpl $9, %edx
-    ja .Lu64_bad
-    cmpq %r8, %rax
-    ja .Lu64_bad
-    jb .Lu64_add
-    cmpl $5, %edx
-    ja .Lu64_bad
-.Lu64_add:
-    imulq $10, %rax, %rax
-    addq %rdx, %rax
-    incq %rcx
+    a_u64_digit %edx, %rdx, %rcx, .Lu64_bad
     jmp .Lu64_loop
 .Lu64_end:
     testq %rcx, %rcx

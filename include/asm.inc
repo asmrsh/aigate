@@ -27,6 +27,23 @@
     jne \failure
 .endm
 
+# Decode a digit, guard the u64 accumulation, then advance the cursor.
+# %rax holds the accumulator and %r8 holds UINT64_MAX / 10.
+.macro a_u64_digit digit, digit64, cursor, failure
+    subl $'0', \digit
+    cmpl $9, \digit
+    ja \failure
+    cmpq %r8, %rax
+    ja \failure
+    jb 1f
+    cmpl $5, \digit
+    ja \failure
+1:
+    imulq $10, %rax, %rax
+    addq \digit64, %rax
+    incq \cursor
+.endm
+
 # Call with a value, a RIP-relative address and an immediate length.
 .macro a_call_label target, value, label, length, length_reg=%rdx
     movq \value, %rdi
