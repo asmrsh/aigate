@@ -1,6 +1,7 @@
 # Persistent API keys and integer billing; Linux x86_64, SysV ABI, zero libc.
 # Journal v1: fixed 256-byte records; SHA-256 covers the first 224 bytes.
 # Locking uses a fresh open file description per transaction, including after fork.
+.include "asmr-reuse/gas-macros/gas_je_cases.inc"
 .include "asmr-reuse/gas-macros/gas_call_addr.inc"
 .include "asmr-reuse/gas-macros/gas_index_addr.inc"
 .include "asmr-reuse/gas-macros/gas_save_args.inc"
@@ -315,20 +316,8 @@ st_apply:
     call st_slot
     gas_test_jz q, %rax, .Lsa_bad
     movq %rax, %rbx
-    cmpq $R_REVOKE, %r8
-    je .Lsa_revoke
-    cmpq $R_CREDIT, %r8
-    je .Lsa_credit
-    cmpq $R_AUTH, %r8
-    je .Lsa_auth
-    cmpq $R_PENDING, %r8
-    je .Lsa_pending
-    cmpq $R_INTENT, %r8
-    je .Lsa_intent
-    cmpq $R_PERMISSIONS, %r8
-    je .Lsa_permissions
-    cmpq $R_MODELS, %r8
-    je .Lsa_models
+    gas_je_cases q, %r8, $R_REVOKE, .Lsa_revoke, $R_CREDIT, .Lsa_credit, $R_AUTH, .Lsa_auth, $R_PENDING, .Lsa_pending
+    gas_je_cases q, %r8, $R_INTENT, .Lsa_intent, $R_PERMISSIONS, .Lsa_permissions, $R_MODELS, .Lsa_models
     cmpq $R_CHARGE, %r8
     jne .Lsa_bad
     movq st_record+R_AMOUNT(%rip), %rax

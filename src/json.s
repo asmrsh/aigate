@@ -1,3 +1,4 @@
+.include "asmr-reuse/gas-macros/gas_je_cases.inc"
 .include "asmr-reuse/gas-macros/gas_save_args.inc"
 .include "asmr-reuse/gas-macros/gas_test_js.inc"
 .include "include/asm.inc"
@@ -87,20 +88,8 @@ j_parse_value:
     movq %rbx, 16(%rsp)
     incq %rbp
     movzbl (%r12,%rbx), %eax
-    cmpb $123, %al
-    je .Lvalue_object
-    cmpb $91, %al
-    je .Lvalue_array
-    cmpb $34, %al
-    je .Lvalue_string
-    cmpb $116, %al
-    je .Lvalue_true
-    cmpb $102, %al
-    je .Lvalue_false
-    cmpb $110, %al
-    je .Lvalue_null
-    cmpb $45, %al
-    je .Lvalue_number
+    gas_je_cases b, %al, $123, .Lvalue_object, $91, .Lvalue_array, $34, .Lvalue_string
+    gas_je_cases b, %al, $116, .Lvalue_true, $102, .Lvalue_false, $110, .Lvalue_null, $45, .Lvalue_number
     cmpb $48, %al
     jb .Lvalue_bad
     cmpb $57, %al
@@ -363,18 +352,8 @@ j_decode_unit:
     ja .Lunit_bad
     movzbl 1(%rdi), %eax
     gas_je_any b, %al, .Lunit_simple, $34, $92, $47
-    cmpb $98, %al
-    je .Lunit_backspace
-    cmpb $102, %al
-    je .Lunit_formfeed
-    cmpb $110, %al
-    je .Lunit_newline
-    cmpb $114, %al
-    je .Lunit_return
-    cmpb $116, %al
-    je .Lunit_tab
-    cmpb $117, %al
-    je .Lunit_unicode
+    gas_je_cases b, %al, $98, .Lunit_backspace, $102, .Lunit_formfeed, $110, .Lunit_newline
+    gas_je_cases b, %al, $114, .Lunit_return, $116, .Lunit_tab, $117, .Lunit_unicode
     jmp .Lunit_bad
 .Lunit_backspace:
     movl $8, %eax
@@ -867,16 +846,7 @@ json_escape:
     movl $2, %edx
     jmp .Lescape_write_packed
 .Lescape_control:
-    cmpl $8, %eax
-    je .Lescape_b
-    cmpl $9, %eax
-    je .Lescape_t
-    cmpl $10, %eax
-    je .Lescape_n
-    cmpl $12, %eax
-    je .Lescape_f
-    cmpl $13, %eax
-    je .Lescape_r
+    gas_je_cases l, %eax, $8, .Lescape_b, $9, .Lescape_t, $10, .Lescape_n, $12, .Lescape_f, $13, .Lescape_r
     leaq 7(%rbx), %rcx
     cmpq %r15, %rcx
     ja .Lescape_capacity
