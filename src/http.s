@@ -341,57 +341,27 @@ h_headers:
     movq %r12, (%r14,%rax)
     movq %rbx, 8(%r14,%rax)
     incq %r15
-    movq %r12, %rdi
-    leaq h_content_length(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %r12, h_content_length, %eax
     jnz .Hheader_cl
-    movq %r12, %rdi
-    leaq h_transfer_encoding(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %r12, h_transfer_encoding, %eax
     jnz .Hheader_te
-    movq %r12, %rdi
-    leaq h_content_type(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %r12, h_content_type, %eax
     jnz .Hheader_type
-    movq %r12, %rdi
-    leaq h_connection_name(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %r12, h_connection_name, %eax
     jnz .Hheader_connection
-    movq %r12, %rdi
-    leaq h_upgrade_name(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %r12, h_upgrade_name, %eax
     jnz .Hheader_upgrade
     cmpq $0, 0(%rsp)
     jne .Hheader_next
-    movq %r12, %rdi
-    leaq h_host_name(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %r12, h_host_name, %eax
     jnz .Hheader_host
-    movq %r12, %rdi
-    leaq h_expect_name(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %r12, h_expect_name, %eax
     jnz .Hheader_expect
-    movq %r12, %rdi
-    leaq h_authorization(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %r12, h_authorization, %eax
     jnz .Hheader_bearer
-    movq %r12, %rdi
-    leaq h_x_api_key(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %r12, h_x_api_key, %eax
     jnz .Hheader_auth
-    movq %r12, %rdi
-    leaq h_x_goog_api_key(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %r12, h_x_goog_api_key, %eax
     jnz .Hheader_auth
     jmp .Hheader_next
 .Hheader_cl:
@@ -756,10 +726,7 @@ http_receive:
     movq %rax, 8(%rsp)
     testl %eax, %eax
     jnz .Hrequest_headers
-    movq %rbx, %rdi
-    leaq h_http10(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %rbx, h_http10, %eax
     jz .Hreceive_bad
 .Hrequest_headers:
     movq 0(%rsp), %rdi
@@ -2172,15 +2139,9 @@ http_proxy:
     cmpb $32, 8(%rbx)
     jne .Hproxy_gateway
     movb $0, 8(%rbx)
-    movq %rbx, %rdi
-    leaq h_http11(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %rbx, h_http11, %eax
     jnz .Hresponse_code
-    movq %rbx, %rdi
-    leaq h_http10(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg %rbx, h_http10, %eax
     jz .Hproxy_gateway
 .Hresponse_code:
     xorl %ebp, %ebp
@@ -2302,10 +2263,7 @@ http_proxy:
     call h_tunnel
     jmp .Hproxy_close
 .Hresponse_no_upgrade:
-    movq RQ_METHOD(%r12), %rdi
-    leaq h_head_method(%rip), %rsi
-    call a_equal
-    testl %eax, %eax
+    a_eq_arg RQ_METHOD(%r12), h_head_method, %eax
     jnz .Hresponse_complete
     gas_je_any l, %ebp, .Hresponse_complete, $204, $304
     cmpq $0, h_te(%rip)
