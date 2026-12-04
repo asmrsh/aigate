@@ -74,33 +74,16 @@ sa_model_length: .quad 0
 .Lsa_error_keys: .asciz "type","error",""
 
 .macro SA_OUT text
-    .pushsection .rodata
-.Lsa_literal\@:
-    .ascii "\text"
-.Lsa_literal_end\@:
-    .popsection
-    leaq .Lsa_literal\@(%rip), %rdi
-    movq $(.Lsa_literal_end\@-.Lsa_literal\@), %rsi
-    call sa_emit
+    a_emit_literal sa_emit, "\text"
 .endm
 .macro SA_GET object,key,length
-    movq \object, %rdi
-    leaq \key(%rip), %rsi
-    movq $\length, %rdx
-    call sa_find
+    a_call_label sa_find, \object, \key, \length
 .endm
 .macro SA_EQ token,value,length
-    movq \token, %rdi
-    leaq \value(%rip), %rsi
-    movq $\length, %rdx
-    call sa_equals
+    a_call_label sa_equals, \token, \value, \length
 .endm
 .macro SA_CHECK object,keys
-    movq \object, %rdi
-    leaq \keys(%rip), %rsi
-    call sa_check
-    testq %rax, %rax
-    js .Lsa_unsupported
+    a_check_keys sa_check, \object, \keys, .Lsa_unsupported
 .endm
 
 .section .text

@@ -19,4 +19,31 @@
     a_eq_literal \token, \result
 .endm
 
+# Call with a value, a RIP-relative address and an immediate length.
+.macro a_call_label target, value, label, length, length_reg=%rdx
+    movq \value, %rdi
+    leaq \label(%rip), %rsi
+    mov $\length, \length_reg
+    call \target
+.endm
+
+.macro a_emit_literal target, text:vararg
+    .pushsection .rodata
+.La_literal\@:
+    .ascii \text
+.La_literal_end\@:
+    .popsection
+    leaq .La_literal\@(%rip), %rdi
+    movq $(.La_literal_end\@-.La_literal\@), %rsi
+    call \target
+.endm
+
+.macro a_check_keys target, object, keys, failure
+    movq \object, %rdi
+    leaq \keys(%rip), %rsi
+    call \target
+    testq %rax, %rax
+    js \failure
+.endm
+
 .endif

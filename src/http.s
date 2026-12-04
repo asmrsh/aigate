@@ -1275,22 +1275,13 @@ h_sse_nonempty:
 .size h_sse_nonempty, .-h_sse_nonempty
 
 .macro HSF object, key, length
-    movq \object, %rdi
-    leaq \key(%rip), %rsi
-    movl $\length, %edx
-    call h_sse_find
+    a_call_label h_sse_find, \object, \key, \length, %edx
 .endm
 .macro HSN object, key, length
-    movq \object, %rdi
-    leaq \key(%rip), %rsi
-    movl $\length, %edx
-    call h_sse_number
+    a_call_label h_sse_number, \object, \key, \length, %edx
 .endm
 .macro HSE token, text, length
-    movq \token, %rdi
-    leaq \text(%rip), %rsi
-    movl $\length, %edx
-    call h_sse_equals
+    a_call_label h_sse_equals, \token, \text, \length, %edx
 .endm
 
 # Uses the current complete data event. All callee-saved registers survive.

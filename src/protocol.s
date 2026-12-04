@@ -1,6 +1,18 @@
 .include "include/asm.inc"
 .include "include/aigate.inc"
 
+.macro GET object,key,length
+    a_call_label p_find, \object, \key, \length
+.endm
+
+.macro GET_NUMBER object,key,length
+    a_call_label p_number, \object, \key, \length
+.endm
+
+.macro DECODE token,buffer,capacity
+    a_call_label p_decode, \token, \buffer, \capacity
+.endm
+
 # The dispatcher serializes calls within a process. Buffers belong to that
 # process; forked connection handlers have independent copies.
 .section .bss
@@ -169,10 +181,7 @@ usage_extract:
     call p_find
     testq %rax, %rax
     js .Lusage_none
-    movq %rax, %rdi
-    leaq .Lk_usage(%rip), %rsi
-    movq $5, %rdx
-    call p_find
+    GET %rax, .Lk_usage, 5
     jmp .Lusage_object
 .Lusage_g_find:
     leaq .Lk_metadata(%rip), %rsi
@@ -195,10 +204,7 @@ usage_extract:
     je .Lusage_anthropic
     cmpq $PROTO_RESPONSES, %rbp
     je .Lusage_responses
-    movq %r15, %rdi
-    leaq .Lk_prompt(%rip), %rsi
-    movq $13, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_prompt, 13
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_chat_output
@@ -206,32 +212,20 @@ usage_extract:
     orq $1, 40(%rsp)
     movq $1, 48(%rsp)
 .Lusage_chat_output:
-    movq %r15, %rdi
-    leaq .Lk_completion(%rip), %rsi
-    movq $17, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_completion, 17
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_chat_details
     movq %rax, 8(%rsp)
     orq $2, 40(%rsp)
 .Lusage_chat_details:
-    movq %r15, %rdi
-    leaq .Lk_prompt_details(%rip), %rsi
-    movq $21, %rdx
-    call p_find
+    GET %r15, .Lk_prompt_details, 21
     movq %rax, %r12
-    movq %r15, %rdi
-    leaq .Lk_completion_details(%rip), %rsi
-    movq $25, %rdx
-    call p_find
+    GET %r15, .Lk_completion_details, 25
     movq %rax, %r13
     jmp .Lusage_details
 .Lusage_responses:
-    movq %r15, %rdi
-    leaq .Lk_input(%rip), %rsi
-    movq $12, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_input, 12
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_res_output
@@ -239,25 +233,16 @@ usage_extract:
     orq $1, 40(%rsp)
     movq $1, 48(%rsp)
 .Lusage_res_output:
-    movq %r15, %rdi
-    leaq .Lk_output(%rip), %rsi
-    movq $13, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_output, 13
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_res_details
     movq %rax, 8(%rsp)
     orq $2, 40(%rsp)
 .Lusage_res_details:
-    movq %r15, %rdi
-    leaq .Lk_input_details(%rip), %rsi
-    movq $20, %rdx
-    call p_find
+    GET %r15, .Lk_input_details, 20
     movq %rax, %r12
-    movq %r15, %rdi
-    leaq .Lk_output_details(%rip), %rsi
-    movq $21, %rdx
-    call p_find
+    GET %r15, .Lk_output_details, 21
     movq %rax, %r13
 .Lusage_details:
     testq %r12, %r12
@@ -268,10 +253,7 @@ usage_extract:
     je .Lusage_reasoning_details
     cmpq $J_OBJECT, %rax
     jne .Lusage_invalid
-    movq %r12, %rdi
-    leaq .Lk_cached(%rip), %rsi
-    movq $13, %rdx
-    call p_number
+    GET_NUMBER %r12, .Lk_cached, 13
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_reasoning_details
@@ -286,10 +268,7 @@ usage_extract:
     je .Lusage_commit
     cmpq $J_OBJECT, %rax
     jne .Lusage_invalid
-    movq %r13, %rdi
-    leaq .Lk_reasoning(%rip), %rsi
-    movq $16, %rdx
-    call p_number
+    GET_NUMBER %r13, .Lk_reasoning, 16
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_commit
@@ -297,40 +276,28 @@ usage_extract:
     orq $16, 40(%rsp)
     jmp .Lusage_commit
 .Lusage_anthropic:
-    movq %r15, %rdi
-    leaq .Lk_input(%rip), %rsi
-    movq $12, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_input, 12
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_ant_output
     movq %rax, 0(%rsp)
     orq $1, 40(%rsp)
 .Lusage_ant_output:
-    movq %r15, %rdi
-    leaq .Lk_output(%rip), %rsi
-    movq $13, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_output, 13
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_ant_read
     movq %rax, 8(%rsp)
     orq $2, 40(%rsp)
 .Lusage_ant_read:
-    movq %r15, %rdi
-    leaq .Lk_cache_read(%rip), %rsi
-    movq $23, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_cache_read, 23
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_ant_write
     movq %rax, 16(%rsp)
     orq $4, 40(%rsp)
 .Lusage_ant_write:
-    movq %r15, %rdi
-    leaq .Lk_cache_write(%rip), %rsi
-    movq $27, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_cache_write, 27
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_commit
@@ -338,10 +305,7 @@ usage_extract:
     orq $8, 40(%rsp)
     jmp .Lusage_commit
 .Lusage_gemini:
-    movq %r15, %rdi
-    leaq .Lk_g_prompt(%rip), %rsi
-    movq $16, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_g_prompt, 16
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_g_output
@@ -349,10 +313,7 @@ usage_extract:
     orq $1, 40(%rsp)
     movq $1, 48(%rsp)
 .Lusage_g_output:
-    movq %r15, %rdi
-    leaq .Lk_g_output(%rip), %rsi
-    movq $20, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_g_output, 20
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_g_cache
@@ -360,30 +321,21 @@ usage_extract:
     orq $2, 40(%rsp)
     movq $1, 56(%rsp)
 .Lusage_g_cache:
-    movq %r15, %rdi
-    leaq .Lk_g_cache(%rip), %rsi
-    movq $23, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_g_cache, 23
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_g_thoughts
     movq %rax, 16(%rsp)
     orq $4, 40(%rsp)
 .Lusage_g_thoughts:
-    movq %r15, %rdi
-    leaq .Lk_g_thoughts(%rip), %rsi
-    movq $18, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_g_thoughts, 18
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_g_tool
     movq %rax, 32(%rsp)
     orq $16, 40(%rsp)
 .Lusage_g_tool:
-    movq %r15, %rdi
-    leaq .Lk_g_tool_tokens(%rip), %rsi
-    movq $23, %rdx
-    call p_number
+    GET_NUMBER %r15, .Lk_g_tool_tokens, 23
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_g_merge
@@ -469,21 +421,7 @@ usage_extract:
 .size usage_extract,.-usage_extract
 
 .macro OUT text
-    .pushsection .rodata
-.Lliteral\@:
-    .ascii "\text"
-.Lliteral_end\@:
-    .popsection
-    leaq .Lliteral\@(%rip), %rdi
-    movq $(.Lliteral_end\@-.Lliteral\@), %rsi
-    call p_emit
-.endm
-
-.macro GET object,key,length
-    movq \object, %rdi
-    leaq \key(%rip), %rsi
-    movq $\length, %rdx
-    call p_find
+    a_emit_literal p_emit, "\text"
 .endm
 
 # Preserve the token index while replacing rax with its JSON kind.
@@ -509,18 +447,11 @@ usage_extract:
 .endm
 
 .macro EQ index,text,length
-    movq \index, %rdi
-    leaq \text(%rip), %rsi
-    movq $\length, %rdx
-    call p_equals
+    a_call_label p_equals, \index, \text, \length
 .endm
 
 .macro CHECK object,keys,failure
-    movq \object, %rdi
-    leaq \keys(%rip), %rsi
-    call p_check_keys
-    testq %rax, %rax
-    js \failure
+    a_check_keys p_check_keys, \object, \keys, \failure
 .endm
 
 # Append bytes, respecting capacity even after an earlier error.
@@ -1058,10 +989,7 @@ p_image_block:
     jns .Limage_unsupported
     GET %r13,.Lk_url,3
     movq %rax, %r14
-    movq %rax, %rdi
-    leaq p_string_buf(%rip), %rsi
-    movq $1048576, %rdx
-    call p_decode
+    DECODE %rax, p_string_buf, 1048576
     testq %rax, %rax
     js .Limage_invalid
     movq %rax, %r15

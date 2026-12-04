@@ -69,10 +69,7 @@ p_g_equal_tokens:
     testq %rax, %rax
     js .Lp_g_equal_tokens_invalid
     movq %rax, %r13
-    movq %r12, %rdi
-    leaq p_join(%rip), %rsi
-    movq $1048576, %rdx
-    call p_decode
+    DECODE %r12, p_join, 1048576
     cmpq %r13, %rax
     jne .Lget_no
     leaq p_string_buf(%rip), %rsi
@@ -670,10 +667,7 @@ p_chat_gem_image:
     jns .Lp_chat_gem_image_unsupported
     GET %r13,.Lk_url,3
     movq %rax, %r14
-    movq %rax, %rdi
-    leaq p_string_buf(%rip), %rsi
-    movq $1048576, %rdx
-    call p_decode
+    DECODE %rax, p_string_buf, 1048576
     testq %rax, %rax
     js .Lp_chat_gem_image_invalid
     movq %rax, %r15
@@ -1695,10 +1689,7 @@ p_g_replay_parts:
 
     # Verify a signed response's visible text before reusing its exact parts.
     movq %rdi, %r12
-    movq %rsi, %rdi
-    leaq p_string_buf(%rip), %rsi
-    movq $1048576, %rdx
-    call p_decode
+    DECODE %rsi, p_string_buf, 1048576
     testq %rax, %rax
     js .Lp_g_replay_parts_unsupported
     movq %rax, %r15
@@ -1933,10 +1924,7 @@ p_g_result_text:
     movq %r14, %rax
     jmp .Lp_g_result_text_done
 .Lgrt_string:
-    movq %r12, %rdi
-    leaq p_string_buf(%rip), %rsi
-    movq $1048576, %rdx
-    call p_decode
+    DECODE %r12, p_string_buf, 1048576
     testq %rax, %rax
     js .Lp_g_result_text_invalid
 
