@@ -493,6 +493,21 @@ usage_extract:
     call p_kind
 .endm
 
+# Take the exclusive end of a container and move its cursor to its first child.
+.macro INIT_ITEMS cursor, limit
+    movq \cursor, %rdi
+    call p_next
+    movq %rax, \limit
+    incq \cursor
+.endm
+
+# Advance past the current token and all of its children.
+.macro ADVANCE_TOKEN cursor
+    movq \cursor, %rdi
+    call p_next
+    movq %rax, \cursor
+.endm
+
 .macro EQ index,text,length
     movq \index, %rdi
     leaq \text(%rip), %rsi
@@ -843,10 +858,7 @@ p_content_inner:
     je .Lcontent_string
     cmpq $J_ARRAY, %rax
     jne .Lcontent_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
 .Lcontent_loop:
     cmpq %r13, %r12
     jae .Lcontent_done
@@ -926,9 +938,7 @@ p_content_inner:
     OUT "}"
     incq %r14
 .Lcontent_skip:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lcontent_loop
 .Lcontent_string:
     call p_text_prefix
@@ -1348,10 +1358,7 @@ p_tool_definitions:
     call p_kind
     cmpq $J_ARRAY, %rax
     jne .Ldefs_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     OUT ",\"tools\":["
 .Ldefs_loop:
@@ -1443,9 +1450,7 @@ p_tool_definitions:
     OUT "}"
 .Ldefs_next:
     incq %r14
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Ldefs_loop
 .Ldefs_end:
     OUT "]"
@@ -1541,10 +1546,7 @@ p_chat_calls:
     call p_kind
     cmpq $J_ARRAY, %rax
     jne .Lcalls_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
 .Lcalls_loop:
     cmpq %r13, %r12
     jae .Lcalls_done
@@ -1584,9 +1586,7 @@ p_chat_calls:
     call p_arguments
     OUT "}"
     incq %r14
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lcalls_loop
 .Lcalls_invalid:
     call p_invalid
@@ -1609,10 +1609,7 @@ p_ant_calls:
     call p_kind
     cmpq $J_ARRAY, %rax
     jne .Lacalls_done
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
 .Lacalls_loop:
     cmpq %r13, %r12
@@ -1653,9 +1650,7 @@ p_ant_calls:
     OUT "}}"
     incq %r14
 .Lacalls_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lacalls_loop
 .Lacalls_end:
     testq %r14, %r14
@@ -1685,10 +1680,7 @@ p_chat_res_calls:
     call p_kind
     cmpq $J_ARRAY, %rax
     jne .Lrcalls_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
 .Lrcalls_loop:
     cmpq %r13, %r12
     jae .Lrcalls_done
@@ -1731,9 +1723,7 @@ p_chat_res_calls:
     call p_raw
     OUT "}"
     incq %r14
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lrcalls_loop
 .Lrcalls_invalid:
     call p_invalid
@@ -1825,10 +1815,7 @@ p_join_text:
     je .Ljoin_encode
     cmpq $J_ARRAY, %rax
     jne .Ljoin_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
 .Ljoin_loop:
     cmpq %r13, %r12
     jae .Ljoin_encode
@@ -1893,9 +1880,7 @@ p_join_text:
     cmpq $-1, %r13
     je .Ljoin_encode
 .Ljoin_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Ljoin_loop
 .Ljoin_encode:
     cmpq $0, p_error(%rip)
@@ -2141,10 +2126,7 @@ p_res_request:
     je .Lrr_string
     cmpq $J_ARRAY, %rax
     jne .Lrr_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
 .Lrr_loop:
     cmpq %r13, %r12
     jae .Lrr_end
@@ -2204,9 +2186,7 @@ p_res_request:
     OUT "}"
 .Lrr_next:
     incq %r14
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lrr_loop
 .Lrr_string:
     testq %r14, %r14
@@ -2261,10 +2241,7 @@ p_gem_request:
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lgr_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
 .Lgr_loop:
     cmpq %r13, %r12
     jae .Lgr_end
@@ -2314,9 +2291,7 @@ p_gem_request:
     OUT "}"
     incq %r14
 .Lgr_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lgr_loop
 .Lgr_end:
     OUT "]"
@@ -2382,10 +2357,7 @@ p_res_response:
     call p_kind
     cmpq $J_ARRAY, %rax
     jne .Lrrs_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     movq $-1, %r15
 .Lrrs_scan:
     cmpq %r13, %r12
@@ -2407,9 +2379,7 @@ p_res_response:
     testq %rax, %rax
     jz .Lrrs_unsupported
 .Lrrs_scan_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lrrs_scan
 .Lrrs_begin:
     movq $PROTO_OPENAI, %rdi
@@ -2445,9 +2415,7 @@ p_res_response:
     call p_res_chat_call
     incq %r14
 .Lrrs_calls_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lrrs_calls_loop
 .Lrrs_calls_end:
     testq %r14, %r14
@@ -2498,10 +2466,7 @@ p_gem_response:
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lgrs_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     cmpq %r13, %r12
     jae .Lgrs_invalid
     movq %r12, %rdi
@@ -2581,10 +2546,7 @@ p_chat_res_request:
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lcrr_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     OUT ",\"input\":["
 .Lcrr_loop:
@@ -2660,9 +2622,7 @@ p_chat_res_request:
     OUT "}"
     incq %r14
 .Lcrr_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lcrr_loop
 .Lcrr_end:
     OUT "]"
@@ -2701,10 +2661,7 @@ p_chat_gem_request:
     call p_kind
     cmpq $J_ARRAY, %rax
     jne .Lcgr_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     xorq %r15, %r15
     OUT "{\"systemInstruction\":{\"parts\":["
@@ -2751,9 +2708,7 @@ p_chat_gem_request:
 .Lcgr_not_system:
     movq $1, %r15
 .Lcgr_system_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lcgr_system
 .Lcgr_system_end:
     OUT "]},\"contents\":["
@@ -2797,9 +2752,7 @@ p_chat_gem_request:
     OUT "}"
     incq %r14
 .Lcgr_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lcgr_messages
 
 .Lcgr_tool:
@@ -2813,9 +2766,7 @@ p_chat_gem_request:
     movq %r12, %rdi
     call p_chat_gem_result
     incq %rbp
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     cmpq %r13, %r12
     jae .Lcgr_tool_end
     GET %r12,.Lk_role,4
@@ -2918,10 +2869,7 @@ p_chat_res_response:
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lcrrs_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     cmpq %r13, %r12
     jae .Lcrrs_invalid
     movq %r12, %rdi
@@ -2999,10 +2947,7 @@ p_chat_gem_response:
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lcgrs_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     cmpq %r13, %r12
     jae .Lcgrs_invalid
     movq %r12, %rdi
@@ -3111,10 +3056,7 @@ p_chat_ant_request:
     call p_kind
     cmpq $J_ARRAY, %rax
     jne .Lcar_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     xorq %r15, %r15
     OUT ",\"system\":["
@@ -3163,9 +3105,7 @@ p_chat_ant_request:
 .Lcar_non_system:
     movq $1, %r15
 .Lcar_system_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lcar_system_loop
 .Lcar_system_end:
     OUT "],\"messages\":["
@@ -3241,9 +3181,7 @@ p_chat_ant_request:
 .Lcar_message_emitted:
     incq %r14
 .Lcar_message_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lcar_messages_loop
 .Lcar_messages_end:
     testq %r14, %r14
@@ -3291,10 +3229,7 @@ p_ant_request:
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lar_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
 .Lar_loop:
     cmpq %r13, %r12
     jae .Lar_end
@@ -3350,10 +3285,7 @@ p_ant_request:
     incq %r14
     jmp .Lar_next
 .Lar_tool_results:
-    movq %rbx, %rdi
-    call p_next
-    movq %rax, %r15
-    incq %rbx
+    INIT_ITEMS %rbx, %r15
 .Lar_results_loop:
     cmpq %r15, %rbx
     jae .Lar_next
@@ -3389,14 +3321,10 @@ p_ant_request:
     call p_content_array
     OUT "}"
     incq %r14
-    movq %rbx, %rdi
-    call p_next
-    movq %rax, %rbx
+    ADVANCE_TOKEN %rbx
     jmp .Lar_results_loop
 .Lar_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lar_loop
 .Lar_end:
     OUT "]"
@@ -3480,10 +3408,7 @@ p_chat_ant_response:
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lcars_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     cmpq %r13, %r12
     jae .Lcars_invalid
     movq %r12, %rdi

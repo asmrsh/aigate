@@ -1519,46 +1519,29 @@ st_json_finish:
 .Ljf_done:
     ret
 
+.macro st_emit_number key, offset, writer=st_uint
+    leaq \key(%rip), %rdi
+    call st_text
+    movq \offset(%rbx), %rdi
+    call \writer
+.endm
+
 st_emit_stats:
     pushq %rbx
     movq %rdi, %rbx
-    leaq st_j_requests(%rip), %rdi
-    call st_text
-    movq K_REQUESTS(%rbx), %rdi
-    call st_uint
-    leaq st_j_charged(%rip), %rdi
-    call st_text
-    movq K_CHARGED(%rbx), %rdi
-    call st_uint
-    leaq st_j_pending(%rip), %rdi
-    call st_text
-    movq K_PENDING(%rbx), %rdi
-    call st_uint
-    leaq st_j_input(%rip), %rdi
-    call st_text
-    movq K_INPUT(%rbx), %rdi
-    call st_uint
-    leaq st_j_output(%rip), %rdi
-    call st_text
-    movq K_OUTPUT(%rbx), %rdi
-    call st_uint
-    leaq st_j_read(%rip), %rdi
-    call st_text
-    movq K_READ(%rbx), %rdi
-    call st_uint
-    leaq st_j_write(%rip), %rdi
-    call st_text
-    movq K_WRITE(%rbx), %rdi
-    call st_uint
+    st_emit_number st_j_requests, K_REQUESTS
+    st_emit_number st_j_charged, K_CHARGED
+    st_emit_number st_j_pending, K_PENDING
+    st_emit_number st_j_input, K_INPUT
+    st_emit_number st_j_output, K_OUTPUT
+    st_emit_number st_j_read, K_READ
+    st_emit_number st_j_write, K_WRITE
     popq %rbx
     ret
 st_emit_key:
     pushq %rbx
     movq %rdi, %rbx
-    leaq st_j_id(%rip), %rdi
-    call st_text
-    movq K_ID(%rbx), %rdi
-    call st_uint
+    st_emit_number st_j_id, K_ID
     leaq st_j_name(%rip), %rdi
     call st_text
     leaq K_NAME(%rbx), %rdi
@@ -1583,18 +1566,9 @@ st_emit_key:
     call st_text
     leaq K_MODELS(%rbx), %rdi
     call st_emit_models
-    leaq st_j_balance(%rip), %rdi
-    call st_text
-    movq K_BAL(%rbx), %rdi
-    call st_sint
-    leaq st_j_rpm(%rip), %rdi
-    call st_text
-    movq K_RPM(%rbx), %rdi
-    call st_uint
-    leaq st_j_expiry(%rip), %rdi
-    call st_text
-    movq K_EXP(%rbx), %rdi
-    call st_uint
+    st_emit_number st_j_balance, K_BAL, st_sint
+    st_emit_number st_j_rpm, K_RPM
+    st_emit_number st_j_expiry, K_EXP
     movq %rbx, %rdi
     call st_emit_stats
     movq $'}', %rdi

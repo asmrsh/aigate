@@ -15,9 +15,7 @@ p_g_extra:
     js .Lp_g_extra_done
     CHECK %r12,.Lg_extra_keys,.Lp_g_extra_unsupported
     GET %r12,.Lk_google,6
-    movq %rax, %r12
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND %r12
     cmpq $J_OBJECT, %rax
     jne .Lp_g_extra_invalid
     movq %r12, %rax
@@ -201,10 +199,7 @@ p_chat_tools_to_gem:
     call p_kind
     cmpq $J_ARRAY, %rax
     jne .Lp_chat_tools_to_gem_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     OUT ",\"tools\":[{\"functionDeclarations\":["
 .Lctg_loop:
@@ -248,9 +243,7 @@ p_chat_tools_to_gem:
 .Lctg_tool_end:
     OUT "}"
     incq %r14
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lctg_loop
 .Lctg_tools_end:
     OUT "]}]"
@@ -304,10 +297,7 @@ p_gem_tools_to_chat:
     call p_kind
     cmpq $J_ARRAY, %rax
     jne .Lp_gem_tools_to_chat_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, 0(%rsp)
-    incq %r12
+    INIT_ITEMS %r12, 0(%rsp)
     xorq %r14, %r14
     OUT ",\"tools\":["
 .Lgtc_tool_loop:
@@ -315,15 +305,10 @@ p_gem_tools_to_chat:
     jae .Lgtc_tools_end
     CHECK %r12,.Lg_tool_keys,.Lp_gem_tools_to_chat_unsupported
     GET %r12,.Lk_g_declarations,20
-    movq %rax, %r13
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND %r13
     cmpq $J_ARRAY, %rax
     jne .Lp_gem_tools_to_chat_invalid
-    movq %r13, %rdi
-    call p_next
-    movq %rax, %r15
-    incq %r13
+    INIT_ITEMS %r13, %r15
 .Lgtc_decl_loop:
     cmpq %r15, %r13
     jae .Lgtc_next_tool
@@ -351,9 +336,7 @@ p_gem_tools_to_chat:
     js .Lgtc_proto_schema
     testq %rbx, %rbx
     jns .Lp_gem_tools_to_chat_invalid
-    movq %rax, %rbx
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND %rbx
     cmpq $J_OBJECT, %rax
     jne .Lp_gem_tools_to_chat_invalid
     OUT ",\"parameters\":"
@@ -369,14 +352,10 @@ p_gem_tools_to_chat:
 .Lgtc_decl_end:
     OUT "}}"
     incq %r14
-    movq %r13, %rdi
-    call p_next
-    movq %rax, %r13
+    ADVANCE_TOKEN %r13
     jmp .Lgtc_decl_loop
 .Lgtc_next_tool:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lgtc_tool_loop
 .Lgtc_tools_end:
     OUT "]"
@@ -460,10 +439,7 @@ p_g_schema_walk:
     jnz .Lgsw_object
     CHECK %r12,.Lg_schema_keys,.Lp_g_schema_walk_unsupported
 .Lgsw_object:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     OUT "{"
 .Lgsw_loop:
@@ -563,10 +539,7 @@ p_g_schema_walk:
 .Lgsw_array:
     testq %rbp, %rbp
     jnz .Lp_g_schema_walk_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     OUT "["
 .Lgsw_array_loop:
@@ -580,9 +553,7 @@ p_g_schema_walk:
     xorq %rsi, %rsi
     call p_g_schema_walk
     incq %r14
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lgsw_array_loop
 .Lgsw_array_end:
     OUT "]"
@@ -613,10 +584,7 @@ p_chat_gem_inner:
     je .Lcgi_string
     cmpq $J_ARRAY, %rax
     jne .Lp_chat_gem_inner_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
 .Lcgi_loop:
     cmpq %r13, %r12
     jae .Lcgi_return_count
@@ -655,9 +623,7 @@ p_chat_gem_inner:
     call p_chat_gem_image
 .Lcgi_next:
     incq %r14
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lcgi_loop
 .Lcgi_string:
     OUT "{\"text\":"
@@ -998,15 +964,10 @@ p_gem_content:
     movq %rsi, %rbp
     CHECK %r12,.Lgem_content_keys,.Lp_gem_content_unsupported
     GET %r12,.Lk_parts,5
-    movq %rax, %r12
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lp_gem_content_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     xorq %r15, %r15
     OUT "["
@@ -1049,9 +1010,7 @@ p_gem_content:
     jz .Lp_gem_content_unsupported
     movq $1, %r15
 .Lgnc_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lgnc_loop
 .Lgnc_end:
     OUT "]"
@@ -1080,15 +1039,10 @@ p_gem_join:
     movq $0, p_g_has_signature(%rip)
     CHECK %r12,.Lgem_content_keys,.Lp_gem_join_unsupported
     GET %r12,.Lk_parts,5
-    movq %rax, %r12
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lp_gem_join_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     xorq %r15, %r15
 .Lgnj_loop:
@@ -1121,9 +1075,7 @@ p_gem_join:
 .Lgnj_call:
     movq $1, %r15
 .Lgnj_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lgnj_loop
 .Lgnj_end:
     leaq p_join(%rip), %rdi
@@ -1171,9 +1123,7 @@ p_gem_text_parts:
     call p_raw
     incq %r14
 .Lgtp_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lgtp_loop
 .Lgtp_end:
     OUT "]}}"
@@ -1225,16 +1175,11 @@ p_gem_calls:
     subq $8, %rsp
 
     GET %rdi,.Lk_parts,5
-    movq %rax, %r12
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lp_gem_calls_invalid
     movq %rax, %rdi
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
 .Lgncall_loop:
     cmpq %r13, %r12
@@ -1339,9 +1284,7 @@ p_gem_calls:
     OUT "}"
     incq %r14
 .Lgncall_next:
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lgncall_loop
 .Lgncall_end:
     testq %r14, %r14
@@ -1370,9 +1313,7 @@ p_g_find_result:
     # Missing IDs must match exactly one outstanding call by name.
     movq %rdi, %r12
     GET %r12,.Lk_name,4
-    movq %rax, %r13
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND %r13
     cmpq $J_STRING, %rax
     jne .Lp_g_find_result_invalid
     GET %r12,.Lk_id,2
@@ -1452,15 +1393,10 @@ p_gem_results:
     jz .Lp_gem_results_unsupported
 .Lgres_parts:
     GET %r12,.Lk_parts,5
-    movq %rax, %r12
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lp_gem_results_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
 .Lgres_loop:
     cmpq %r13, %r12
     jae .Lgres_end
@@ -1485,9 +1421,7 @@ p_gem_results:
     call p_g_id
     OUT ",\"content\":"
     GET %r15,.Lk_response,8
-    movq %rax, %rbx
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND %rbx
     cmpq $J_OBJECT, %rax
     jne .Lp_gem_results_invalid
     movq %rbx, %rdi
@@ -1496,9 +1430,7 @@ p_gem_results:
     call p_g_chat_signature
     OUT "}"
     incq %r14
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lgres_loop
 .Lgres_end:
     movq %r14, %rax
@@ -1532,15 +1464,11 @@ p_g_add_chat_call:
     movq %rax, %rbx
     CHECK %rbx,.Lchat_fn_keys,.Lp_g_add_chat_call_unsupported
     GET %rbx,.Lk_name,4
-    movq %rax, %r14
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND %r14
     cmpq $J_STRING, %rax
     jne .Lp_g_add_chat_call_invalid
     GET %r12,.Lk_id,2
-    movq %rax, %r13
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND %r13
     cmpq $J_STRING, %rax
     jne .Lp_g_add_chat_call_invalid
     xorq %r15, %r15
@@ -1610,10 +1538,7 @@ p_chat_gem_calls:
     call p_kind
     cmpq $J_ARRAY, %rax
     jne .Lp_chat_gem_calls_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
 .Lcgc_loop:
     cmpq %r13, %r12
     jae .Lcgc_count
@@ -1649,9 +1574,7 @@ p_chat_gem_calls:
     call p_g_emit_signature
     OUT "}"
     incq %r14
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lcgc_loop
 .Lcgc_count:
     movq %r14, %rax
@@ -1679,9 +1602,7 @@ p_chat_gem_result:
     testq %rax, %rax
     jns .Lp_chat_gem_result_unsupported
     GET %r12,.Lk_tool_call_id,12
-    movq %rax, %r13
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND %r13
     cmpq $J_STRING, %rax
     jne .Lp_chat_gem_result_invalid
     movq %r12, %rdi
@@ -1786,10 +1707,7 @@ p_g_replay_parts:
     call p_kind
     cmpq $J_ARRAY, %rax
     jne .Lp_g_replay_parts_invalid
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     xorq %rbp, %rbp
 .Lgrp_loop:
@@ -1811,9 +1729,7 @@ p_g_replay_parts:
     js .Lp_g_replay_parts_invalid
     addq %rax, %r14
     incq %rbp
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lgrp_loop
 .Lgrp_compare:
     cmpq %r14, %r15
@@ -1988,10 +1904,7 @@ p_g_result_text:
     je .Lgrt_string
     cmpq $J_ARRAY, %rax
     jne .Lp_g_result_text_unsupported
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r13
-    incq %r12
+    INIT_ITEMS %r12, %r13
     xorq %r14, %r14
 .Lgrt_loop:
     cmpq %r13, %r12
@@ -2014,9 +1927,7 @@ p_g_result_text:
     testq %rax, %rax
     js .Lp_g_result_text_invalid
     addq %rax, %r14
-    movq %r12, %rdi
-    call p_next
-    movq %rax, %r12
+    ADVANCE_TOKEN %r12
     jmp .Lgrt_loop
 .Lgrt_count:
     movq %r14, %rax
