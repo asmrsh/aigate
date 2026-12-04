@@ -1,6 +1,32 @@
 .include "include/asm.inc"
 .include "include/config.inc"
 .section .text
+
+.macro config_dispatch field
+    a_eq_arg (%r13), word_\field
+    jne .Lline_\field
+.endm
+
+.macro config_copy destination, value, capacity, load=leaq
+    \load \destination, %rdi
+    movq \value, %rsi
+    movl $\capacity, %edx
+    call a_copy_z
+    testq %rax, %rax
+    js .Lline_bad
+.endm
+
+# Store a nonzero TCP port in network byte order.
+.macro config_port source, destination
+    a_require_u64 \source, .Lline_bad
+    testq %rax, %rax
+    je .Lline_bad
+    cmpq $65535, %rax
+    ja .Lline_bad
+    rolw $8, %ax
+    movw %ax, \destination
+.endm
+
 .globl config_load
 .type config_load,@function
 # in: rdi config path | ret: 0/-1. Environment names, never inline secrets.
@@ -108,28 +134,9 @@ config_line:
 .Ltok_done:
     testq %r12, %r12
     je .Lline_ok
-    a_eq_arg (%r13), word_listen
-    jne .Lline_listen
-    a_eq_arg (%r13), word_state
-    jne .Lline_state
-    a_eq_arg (%r13), word_admin
-    jne .Lline_admin
-    a_eq_arg (%r13), word_workers
-    jne .Lline_workers
-    a_eq_arg (%r13), word_timeout
-    jne .Lline_timeout
-    a_eq_arg (%r13), word_upstream
-    jne .Lline_upstream
-    a_eq_arg (%r13), word_default
-    jne .Lline_default
-    a_eq_arg (%r13), word_price
-    jne .Lline_price
-    a_eq_arg (%r13), word_model
-    jne .Lline_model
-    a_eq_arg (%r13), word_fallback
-    jne .Lline_fallback
-    a_eq_arg (%r13), word_credential
-    jne .Lline_credential
+    .irp field, listen, state, admin, workers, timeout, upstream, default, price, model, fallback, credential
+        config_dispatch \field
+    .endr
     jmp .Lline_bad
 .Lline_listen:
     cmpq $3, %r12
@@ -139,23 +146,12 @@ config_line:
     call a_ipv4
     testq %rax, %rax
     js .Lline_bad
-    a_require_u64 16(%r13), .Lline_bad
-    testq %rax, %rax
-    je .Lline_bad
-    cmpq $65535, %rax
-    ja .Lline_bad
-    rolw $8, %ax
-    movw %ax, cfg_listen+2(%rip)
+    config_port 16(%r13), cfg_listen+2(%rip)
     jmp .Lline_ok
 .Lline_state:
     cmpq $2, %r12
     jne .Lline_bad
-    leaq cfg_state(%rip), %rdi
-    movq 8(%r13), %rsi
-    movl $512, %edx
-    call a_copy_z
-    testq %rax, %rax
-    js .Lline_bad
+    config_copy cfg_state(%rip), 8(%r13), 512
     jmp .Lline_ok
 .Lline_admin:
     cmpq $2, %r12
@@ -169,12 +165,7 @@ config_line:
     call a_strlen
     cmpq $32, %rax
     jb .Lline_bad
-    leaq cfg_admin(%rip), %rdi
-    movq %rbx, %rsi
-    movl $256, %edx
-    call a_copy_z
-    testq %rax, %rax
-    js .Lline_bad
+    config_copy cfg_admin(%rip), %rbx, 256
     jmp .Lline_ok
 .Lline_workers:
     cmpq $2, %r12
@@ -210,12 +201,7 @@ config_line:
     call config_find_up
     testq %rax, %rax
     jns .Lline_bad
-    leaq UP_NAME(%rbx), %rdi
-    movq 8(%r13), %rsi
-    movl $32, %edx
-    call a_copy_z
-    testq %rax, %rax
-    js .Lline_bad
+    config_copy UP_NAME(%rbx), 8(%r13), 32
     movq 16(%r13), %rdi
     call config_protocol
     testq %rax, %rax
@@ -227,25 +213,9 @@ config_line:
     call a_ipv4
     testq %rax, %rax
     js .Lline_bad
-    a_require_u64 32(%r13), .Lline_bad
-    testq %rax, %rax
-    je .Lline_bad
-    cmpq $65535, %rax
-    ja .Lline_bad
-    rolw $8, %ax
-    movw %ax, UP_ADDR+2(%rbx)
-    leaq UP_HOST(%rbx), %rdi
-    movq 40(%r13), %rsi
-    movl $128, %edx
-    call a_copy_z
-    testq %rax, %rax
-    js .Lline_bad
-    leaq UP_ENV(%rbx), %rdi
-    movq 48(%r13), %rsi
-    movl $64, %edx
-    call a_copy_z
-    testq %rax, %rax
-    js .Lline_bad
+    config_port 32(%r13), UP_ADDR+2(%rbx)
+    config_copy UP_HOST(%rbx), 40(%r13), 128
+    config_copy UP_ENV(%rbx), 48(%r13), 64
     cmpb $45, UP_ENV(%rbx)
     jne .Lline_up_key_env
     cmpb $0, UP_ENV+1(%rbx)
@@ -341,23 +311,13 @@ config_line:
     shlq $8, %rax
     leaq cfg_models(%rip), %rbx
     addq %rax, %rbx
-    movq %rbx, %rdi
-    movq 8(%r13), %rsi
-    movl $64, %edx
-    call a_copy_z
-    testq %rax, %rax
-    js .Lline_bad
+    config_copy %rbx, 8(%r13), 64, movq
     movq 16(%r13), %rdi
     call config_find_up
     testq %rax, %rax
     js .Lline_bad
     movq %rax, MD_UP(%rbx)
-    leaq MD_REMOTE(%rbx), %rdi
-    movq 24(%r13), %rsi
-    movl $64, %edx
-    call a_copy_z
-    testq %rax, %rax
-    js .Lline_bad
+    config_copy MD_REMOTE(%rbx), 24(%r13), 64
     leaq MD_RATES(%rbx), %r14
     movl $4, %r15d
 .Lline_model_rates:
