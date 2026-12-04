@@ -2424,14 +2424,9 @@ http_proxy:
 .size http_proxy, .-http_proxy
 
 .section .rodata
-h_sse_k_error: .asciz "error"
-h_sse_k_type: .asciz "type"
-h_sse_k_usage: .asciz "usage"
-h_sse_k_message: .asciz "message"
-h_sse_k_response: .asciz "response"
-h_sse_k_status: .asciz "status"
-h_sse_k_delta: .asciz "delta"
-h_sse_k_stop_reason: .asciz "stop_reason"
+.irp name, error, type, usage, message, response, status, delta, stop_reason
+h_sse_k_\name: .asciz "\name"
+.endr
 h_sse_k_prompt: .asciz "prompt_tokens"
 h_sse_k_completion: .asciz "completion_tokens"
 h_sse_k_input: .asciz "input_tokens"
@@ -2442,10 +2437,9 @@ h_sse_k_finish_reason: .asciz "finishReason"
 h_sse_k_metadata: .asciz "usageMetadata"
 h_sse_k_g_prompt: .asciz "promptTokenCount"
 h_sse_k_g_candidates: .asciz "candidatesTokenCount"
-h_sse_message_start: .asciz "message_start"
-h_sse_message_delta: .asciz "message_delta"
-h_sse_message_stop: .asciz "message_stop"
-h_sse_ping: .asciz "ping"
+.irp name, message_start, message_delta, message_stop, ping
+h_sse_\name: .asciz "\name"
+.endr
 h_sse_block_start: .asciz "content_block_start"
 h_sse_block_delta: .asciz "content_block_delta"
 h_sse_block_stop: .asciz "content_block_stop"

@@ -362,15 +362,9 @@ format_key_created:
 .section .rodata
 arg_version: .asciz "--version"
 arg_help: .asciz "--help"
-arg_serve: .asciz "serve"
-arg_key: .asciz "key"
-arg_usage: .asciz "usage"
-arg_create: .asciz "create"
-arg_list: .asciz "list"
-arg_revoke: .asciz "revoke"
-arg_credit: .asciz "credit"
-arg_permissions: .asciz "permissions"
-arg_models: .asciz "models"
+.irp name, serve, key, usage, create, list, revoke, credit, permissions, models
+arg_\name: .asciz "\name"
+.endr
 default_config: .asciz "aigate.conf"
 version_text: .ascii "aigate 0.1.0 (Linux x86_64, zero libc)\n"
 .equ version_len,.-version_text

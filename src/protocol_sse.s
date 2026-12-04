@@ -895,24 +895,14 @@ sc_event:
 .section .rodata
 sc_default_id: .asciz "\"aigate\""
 sc_default_model: .asciz "\"unknown\""
-sc_key_id: .asciz "id"
-sc_key_model: .asciz "model"
-sc_key_type: .asciz "type"
-sc_key_choices: .asciz "choices"
-sc_key_delta: .asciz "delta"
-sc_key_index: .asciz "index"
-sc_key_finish_reason: .asciz "finish_reason"
-sc_key_role: .asciz "role"
-sc_key_content: .asciz "content"
-sc_key_tool_calls: .asciz "tool_calls"
-sc_key_function: .asciz "function"
-sc_key_name: .asciz "name"
+.irp name, id, model, type, choices, delta, index, finish_reason, role, content, tool_calls, function, name
+sc_key_\name: .asciz "\name"
+.endr
 sc_key_arguments: .asciz "arguments"
 sc_key_error: .asciz "error"
-sc_assistant: .asciz "assistant"
-sc_stop: .asciz "stop"
-sc_length: .asciz "length"
-sc_content_filter: .asciz "content_filter"
+.irp name, assistant, stop, length, content_filter
+sc_\name: .asciz "\name"
+.endr
 sc_end_turn: .asciz "\"end_turn\""
 sc_tool_use: .asciz "\"tool_use\""
 sc_max_tokens: .asciz "\"max_tokens\""

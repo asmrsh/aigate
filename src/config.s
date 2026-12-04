@@ -495,18 +495,12 @@ config_protocol:
 word_listen: .asciz "listen"
 word_state: .asciz "state"
 word_admin: .asciz "admin_env"
-word_workers: .asciz "workers"
-word_timeout: .asciz "timeout"
-word_upstream: .asciz "upstream"
-word_default: .asciz "default"
-word_price: .asciz "price"
-word_model: .asciz "model"
-word_fallback: .asciz "fallback"
-word_credential: .asciz "credential"
-protocol_openai: .asciz "openai"
-protocol_anthropic: .asciz "anthropic"
-protocol_gemini: .asciz "gemini"
-protocol_responses: .asciz "responses"
+.irp name, workers, timeout, upstream, default, price, model, fallback, credential
+word_\name: .asciz "\name"
+.endr
+.irp name, openai, anthropic, gemini, responses
+protocol_\name: .asciz "\name"
+.endr
 
 .section .data
 .globl cfg_listen,cfg_workers,cfg_timeout,cfg_state

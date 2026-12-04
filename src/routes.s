@@ -1397,26 +1397,24 @@ gemini_body_prefix: .ascii "{\"model\":"
 method_get: .asciz "GET"
 method_post: .asciz "POST"
 type_json: .asciz "application/json"
-field_stream: .asciz "stream"
-field_model: .asciz "model"
-field_name: .asciz "name"
+.irp name, stream, model, name
+field_\name: .asciz "\name"
+.endr
 field_credit: .asciz "credit_micro_usd"
 field_rpm: .asciz "rpm_limit"
 field_expires: .asciz "expires_at"
 field_amount: .asciz "amount_micro_usd"
-field_flags: .asciz "flags"
-field_allowed_models: .asciz "allowed_models"
-field_key_id: .asciz "key_id"
-field_request_id: .asciz "request_id"
+.irp name, flags, allowed_models, key_id, request_id
+field_\name: .asciz "\name"
+.endr
 field_input: .asciz "input_tokens"
 field_output: .asciz "output_tokens"
 field_cache_read: .asciz "cache_read_tokens"
 field_cache_write: .asciz "cache_write_tokens"
 field_reasoning: .asciz "reasoning_tokens"
-field_input_rate: .asciz "input_rate"
-field_output_rate: .asciz "output_rate"
-field_cache_read_rate: .asciz "cache_read_rate"
-field_cache_write_rate: .asciz "cache_write_rate"
+.irp name, input_rate, output_rate, cache_read_rate, cache_write_rate
+field_\name: .asciz "\name"
+.endr
 field_flat: .asciz "flat_cost_micro_usd"
 field_status: .asciz "status"
 field_provider: .asciz "provider"
@@ -1429,10 +1427,9 @@ settlement_fields:
     .quad field_output_rate,AC_OUTPUT_RATE,field_cache_read_rate,AC_CACHE_READ_RATE
     .quad field_cache_write_rate,AC_CACHE_WRITE_RATE,field_flat,AC_FLAT_COST
     .quad field_status,AC_STATUS,field_provider,AC_PROVIDER,0,0
-operation_revoke: .asciz "revoke"
-operation_credit: .asciz "credit"
-operation_permissions: .asciz "permissions"
-operation_models: .asciz "models"
+.irp name, revoke, credit, permissions, models
+operation_\name: .asciz "\name"
+.endr
 health_body: .ascii "{\"status\":\"ok\",\"name\":\"aigate\",\"version\":\"0.1.0\"}"
 .equ health_body_len,.-health_body
 ok_body: .ascii "{\"ok\":true}"
