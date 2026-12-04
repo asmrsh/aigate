@@ -127,7 +127,7 @@ asff check src
 asff check --no-asm include
 ```
 
-The protocol modules pass without broad rule suppressions. Explicit register-save sequences make the ABI checks visible to the scanner. `protocol_data.inc` and `protocol_gemini.inc` remain part of the same assembly translation unit as `protocol.s`; they add no dynamic dependency or public ABI. The runtime uses assembly and Linux system calls; Python and shared-library loading are test infrastructure only.
+The protocol modules pass without broad rule suppressions. Register saves use the registry's `gas_push` and `gas_pop` macros. `protocol_data.inc` and `protocol_gemini.inc` are included in `protocol.s`. The runtime uses assembly and Linux system calls. The tests use Python and shared-library loading.
 
 [g-root]: https://github.com/ENTERPILOT/GoModel
 [g-pin]: https://github.com/ENTERPILOT/GoModel/tree/34635d56ef18177521df41ba4f4b445dab2b9f70

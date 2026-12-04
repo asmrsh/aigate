@@ -5,12 +5,7 @@
 .section .text
 .type p_g_extra,@function
 p_g_extra:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # rdi=Chat object -> Google extra-content object, or -1 when absent.
@@ -35,23 +30,13 @@ p_g_extra:
     call p_unsupported
 .Lp_g_extra_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_extra,.-p_g_extra
 
 .type p_g_string,@function
 p_g_string:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     movq %rdi, %r12
@@ -69,23 +54,13 @@ p_g_string:
     call p_unsupported
 .Lp_g_string_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_string,.-p_g_string
 
 .type p_g_equal_tokens,@function
 p_g_equal_tokens:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # Compare decoded strings, including escaped tool IDs/names.
@@ -120,23 +95,13 @@ p_g_equal_tokens:
     call p_unsupported
 .Lp_g_equal_tokens_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_equal_tokens,.-p_g_equal_tokens
 
 .type p_g_emit_signature,@function
 p_g_emit_signature:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # rdi=validated Google extra object. Emit a Gemini Part signature.
@@ -158,23 +123,13 @@ p_g_emit_signature:
     call p_unsupported
 .Lp_g_emit_signature_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_emit_signature,.-p_g_emit_signature
 
 .type p_g_chat_signature,@function
 p_g_chat_signature:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # rdi=Gemini part. Emit standard Google thought_signature extension.
@@ -195,23 +150,13 @@ p_g_chat_signature:
     call p_unsupported
 .Lp_g_chat_signature_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_chat_signature,.-p_g_chat_signature
 
 .type p_g_allow_id_marker,@function
 p_g_allow_id_marker:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # Other dialects may replace our synthetic ID marker with their required ID,
@@ -239,23 +184,13 @@ p_g_allow_id_marker:
     call p_unsupported
 .Lp_g_allow_id_marker_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_allow_id_marker,.-p_g_allow_id_marker
 
 .type p_chat_tools_to_gem,@function
 p_chat_tools_to_gem:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     GET $0,.Lk_tools,5
@@ -352,23 +287,13 @@ p_chat_tools_to_gem:
     call p_unsupported
 .Lp_chat_tools_to_gem_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_tools_to_gem,.-p_chat_tools_to_gem
 
 .type p_gem_tools_to_chat,@function
 p_gem_tools_to_chat:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     GET $0,.Lk_tools,5
@@ -492,12 +417,7 @@ p_gem_tools_to_chat:
     call p_unsupported
 .Lp_gem_tools_to_chat_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_gem_tools_to_chat,.-p_gem_tools_to_chat
 
@@ -505,12 +425,7 @@ p_gem_tools_to_chat:
 
 .type p_g_schema,@function
 p_g_schema:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     xorq %rsi, %rsi
@@ -524,23 +439,13 @@ p_g_schema:
     call p_unsupported
 .Lp_g_schema_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_schema,.-p_g_schema
 
 .type p_g_schema_walk,@function
 p_g_schema_walk:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # mode 0 schema; mode 1 arbitrary property names mapping to schemas.
@@ -693,23 +598,13 @@ p_g_schema_walk:
     call p_unsupported
 .Lp_g_schema_walk_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_schema_walk,.-p_g_schema_walk
 
 .type p_chat_gem_inner,@function
 p_chat_gem_inner:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # Chat content token -> inner Gemini parts, returning part count.
@@ -787,23 +682,13 @@ p_chat_gem_inner:
     call p_unsupported
 .Lp_chat_gem_inner_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_gem_inner,.-p_chat_gem_inner
 
 .type p_chat_gem_image,@function
 p_chat_gem_image:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     movq %rdi, %r12
@@ -910,23 +795,13 @@ p_chat_gem_image:
     call p_unsupported
 .Lp_chat_gem_image_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_gem_image,.-p_chat_gem_image
 
 .type p_g_image_mime,@function
 p_g_image_mime:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # Ensure the explicitly typed media really is an image.
@@ -950,23 +825,13 @@ p_g_image_mime:
     call p_unsupported
 .Lp_g_image_mime_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_image_mime,.-p_g_image_mime
 
 .type p_gem_image,@function
 p_gem_image:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # rdi=Gemini part -> Chat image block; keep URI MIME and signatures.
@@ -1060,12 +925,7 @@ p_gem_image:
     call p_unsupported
 .Lp_gem_image_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_gem_image,.-p_gem_image
 
@@ -1073,12 +933,7 @@ p_gem_image:
 
 .type p_gem_part_type,@function
 p_gem_part_type:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     movq %rdi, %r12
@@ -1135,23 +990,13 @@ p_gem_part_type:
     call p_unsupported
 .Lp_gem_part_type_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_gem_part_type,.-p_gem_part_type
 
 .type p_gem_content,@function
 p_gem_content:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # rdi=Content, rsi=whether assistant function-call parts may be skipped.
@@ -1226,23 +1071,13 @@ p_gem_content:
     call p_unsupported
 .Lp_gem_content_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_gem_content,.-p_gem_content
 
 .type p_gem_join,@function
 p_gem_join:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # Keep the ordinary Chat response text a string. Signed boundaries are
@@ -1309,23 +1144,13 @@ p_gem_join:
     call p_unsupported
 .Lp_gem_join_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_gem_join,.-p_gem_join
 
 .type p_gem_text_parts,@function
 p_gem_text_parts:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     cmpq $0, p_g_has_signature(%rip)
@@ -1367,23 +1192,13 @@ p_gem_text_parts:
     call p_unsupported
 .Lp_gem_text_parts_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_gem_text_parts,.-p_gem_text_parts
 
 .type p_g_id,@function
 p_g_id:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     movq %rdi, %r12
@@ -1406,23 +1221,13 @@ p_g_id:
     call p_unsupported
 .Lp_g_id_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_id,.-p_g_id
 
 .type p_gem_calls,@function
 p_gem_calls:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     GET %rdi,.Lk_parts,5
@@ -1559,23 +1364,13 @@ p_gem_calls:
     call p_unsupported
 .Lp_gem_calls_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_gem_calls,.-p_gem_calls
 
 .type p_g_find_result,@function
 p_g_find_result:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # Missing IDs must match exactly one outstanding call by name.
@@ -1643,23 +1438,13 @@ p_g_find_result:
     call p_unsupported
 .Lp_g_find_result_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_find_result,.-p_g_find_result
 
 .type p_gem_results,@function
 p_gem_results:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     movq %rsi, %r14
@@ -1732,12 +1517,7 @@ p_gem_results:
     call p_unsupported
 .Lp_gem_results_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_gem_results,.-p_gem_results
 
@@ -1745,12 +1525,7 @@ p_gem_results:
 
 .type p_g_add_chat_call,@function
 p_g_add_chat_call:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     movq %rdi, %r12
@@ -1825,23 +1600,13 @@ p_g_add_chat_call:
     call p_unsupported
 .Lp_g_add_chat_call_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_add_chat_call,.-p_g_add_chat_call
 
 .type p_chat_gem_calls,@function
 p_chat_gem_calls:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     movq %rdi, %r12
@@ -1905,23 +1670,13 @@ p_chat_gem_calls:
     call p_unsupported
 .Lp_chat_gem_calls_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_gem_calls,.-p_chat_gem_calls
 
 .type p_chat_gem_result,@function
 p_chat_gem_result:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     movq %rdi, %r12
@@ -2014,23 +1769,13 @@ p_chat_gem_result:
     call p_unsupported
 .Lp_chat_gem_result_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_gem_result,.-p_chat_gem_result
 
 .type p_g_replay_parts,@function
 p_g_replay_parts:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     # Verify a signed response's visible text before reusing its exact parts.
@@ -2105,23 +1850,13 @@ p_g_replay_parts:
     call p_unsupported
 .Lp_g_replay_parts_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_replay_parts,.-p_g_replay_parts
 
 .type p_chat_gem_parts,@function
 p_chat_gem_parts:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     movq %rdi, %r12
@@ -2184,12 +1919,7 @@ p_chat_gem_parts:
     call p_unsupported
 .Lp_chat_gem_parts_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_gem_parts,.-p_chat_gem_parts
 
@@ -2197,12 +1927,7 @@ p_chat_gem_parts:
 
 .type p_g_schema_bound,@function
 p_g_schema_bound:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     movq %rdi, %r12
@@ -2254,23 +1979,13 @@ p_g_schema_bound:
     call p_unsupported
 .Lp_g_schema_bound_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_schema_bound,.-p_g_schema_bound
 
 .type p_g_result_text,@function
 p_g_result_text:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
 
     movq %rdi, %r12
@@ -2328,12 +2043,7 @@ p_g_result_text:
     call p_unsupported
 .Lp_g_result_text_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_g_result_text,.-p_g_result_text
 
