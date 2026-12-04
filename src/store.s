@@ -1,6 +1,8 @@
 # Persistent API keys and integer billing; Linux x86_64, SysV ABI, zero libc.
 # Journal v1: fixed 256-byte records; SHA-256 covers the first 224 bytes.
 # Locking uses a fresh open file description per transaction, including after fork.
+.include "asmr-reuse/linux/linux_syscall1.inc"
+.include "asmr-reuse/linux/linux_syscall2.inc"
 .include "include/asm.inc"
 .include "include/aigate.inc"
 .extern sha256_hash
@@ -72,10 +74,7 @@ store_init:
     testq %rax, %rax
     js .Lsi_done
     movq %rax, %rbx
-    movq $91, %rax
-    movq %rbx, %rdi
-    movq $0700, %rsi
-    syscall
+    linux_syscall2 $91, %rbx, $0700
     testq %rax, %rax
     js .Lsi_close_new
     movq st_dirfd(%rip), %rdi
@@ -94,9 +93,7 @@ store_init:
     jmp .Lsi_done
 .Lsi_close_new:
     movq %rax, %r12
-    movq $3, %rax
-    movq %rbx, %rdi
-    syscall
+    linux_syscall1 $3, %rbx
     movq %r12, %rax
 .Lsi_done:
     addq $8, %rsp
@@ -146,24 +143,16 @@ st_begin:
     syscall
     cmpl 28(%rsp), %eax
     jne .Lsb_invalid
-    movq $91, %rax
-    movq st_fd(%rip), %rdi
-    movq $0600, %rsi
-    syscall
+    linux_syscall2 $91, st_fd(%rip), $0600
     testq %rax, %rax
     js .Lsb_fail
 .Lsb_flock:
-    movq $73, %rax
-    movq st_fd(%rip), %rdi
-    movq $2, %rsi
-    syscall
+    linux_syscall2 $73, st_fd(%rip), $2
     cmpq $-4, %rax
     je .Lsb_flock
     testq %rax, %rax
     js .Lsb_fail
-    movq $74, %rax
-    movq st_dirfd(%rip), %rdi
-    syscall
+    linux_syscall1 $74, st_dirfd(%rip)
     testq %rax, %rax
     js .Lsb_fail
     leaq st_table(%rip), %rdi
@@ -232,10 +221,7 @@ st_begin:
 .Lsb_eof:
     testq %rbx, %rbx
     jz .Lsb_ok
-    movq $77, %rax
-    movq st_fd(%rip), %rdi
-    movq st_bytes(%rip), %rsi
-    syscall
+    linux_syscall2 $77, st_fd(%rip), st_bytes(%rip)
     testq %rax, %rax
     js .Lsb_fail
     call st_sync
@@ -505,9 +491,7 @@ st_new_record:
     ret
 
 st_sync:
-    movq $74, %rax
-    movq st_fd(%rip), %rdi
-    syscall
+    linux_syscall1 $74, st_fd(%rip)
     cmpq $-4, %rax
     je st_sync
     ret
