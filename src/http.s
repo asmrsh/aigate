@@ -1937,11 +1937,7 @@ h_tunnel:
     movq h_proxy_client(%rip), %r12
     movq h_up_fd(%rip), %r13
     movq h_ws_early_len(%rip), %rdx
-    movq %r13, %rdi
-    leaq h_ws_early(%rip), %rsi
-    call h_send
-    testq %rax, %rax
-    js .Htunnel_done
+    a_check_keys h_send, %r13, h_ws_early, .Htunnel_done
     movq h_read_pos(%rip), %rcx
     movq h_read_len(%rip), %rdx
     subq %rcx, %rdx

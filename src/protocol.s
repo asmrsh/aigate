@@ -2280,9 +2280,7 @@ p_res_response:
     CHECK $0,.Lres_response_keys,.Lrrs_unsupported
     GET $0,.Lk_output_arg,6
     movq %rax, %r12
-    movq %rax, p_messages(%rip)
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND p_messages(%rip)
     cmpq $J_ARRAY, %rax
     jne .Lrrs_invalid
     INIT_ITEMS %r12, %r13
@@ -2584,9 +2582,7 @@ p_chat_gem_request:
     jns .Lcgr_unsupported
     GET $0,.Lk_messages,8
     movq %rax, %r12
-    movq %rax, p_messages(%rip)
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND p_messages(%rip)
     cmpq $J_ARRAY, %rax
     jne .Lcgr_invalid
     INIT_ITEMS %r12, %r13
@@ -2979,9 +2975,7 @@ p_chat_ant_request:
     js .Lcar_done
     GET $0,.Lk_messages,8
     movq %rax, %r12
-    movq %rax, p_messages(%rip)
-    movq %rax, %rdi
-    call p_kind
+    TAKE_KIND p_messages(%rip)
     cmpq $J_ARRAY, %rax
     jne .Lcar_invalid
     INIT_ITEMS %r12, %r13

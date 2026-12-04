@@ -1793,10 +1793,7 @@ st_emit_log:
     leaq st_l_settled(%rip), %rdi
 .Lel_type:
     call st_text
-    leaq st_l_request(%rip), %rdi
-    call st_text
-    movq R_REQ(%rbx), %rdi
-    call st_uint
+    st_emit_number st_l_request, R_REQ, st_uint
     movl $'"', %edi
     call st_char
     leaq st_l_known(%rip), %rdi

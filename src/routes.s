@@ -72,11 +72,7 @@ gateway_handle:
 .Lroute_prepare:
     movq cfg_default(%rip), %rax
     movq %rax, route_up_index(%rip)
-    movq RQ_PATH(%rbx), %rdi
-    leaq path_passthrough(%rip), %rsi
-    call a_prefix
-    testq %rax, %rax
-    js .Lroute_json_body
+    a_check_keys a_prefix, RQ_PATH(%rbx), path_passthrough, .Lroute_json_body
     movq route_ac+AC_KEY_ID(%rip), %rdi
     call store_permissions
     testq %rax, %rax

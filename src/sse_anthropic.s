@@ -243,18 +243,10 @@ sse_ant_event:
     jne .Lsa_unsupported
 .Lsa_start_strings:
     SA_GET %r12,.Lsa_id_key,2
-    movq %rax, %rdi
-    leaq sa_id(%rip), %rsi
-    call sa_save_string
-    testq %rax, %rax
-    js .Lsa_invalid
+    a_check_keys sa_save_string, %rax, sa_id, .Lsa_invalid
     movq %rax, sa_id_length(%rip)
     SA_GET %r12,.Lsa_model_key,5
-    movq %rax, %rdi
-    leaq sa_model(%rip), %rsi
-    call sa_save_string
-    testq %rax, %rax
-    js .Lsa_invalid
+    a_check_keys sa_save_string, %rax, sa_model, .Lsa_invalid
     movq %rax, sa_model_length(%rip)
     call sa_usage
     testq %rax, %rax
