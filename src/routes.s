@@ -172,7 +172,7 @@ gateway_handle:
     leaq route_model_name(%rip), %rdi
     movb $0, (%rdi,%rax)
     movq %rax, %r14
-    call a_strlen
+    call mem_strlen
     cmpq %r14, %rax
     jne .Lroute_badrequest
 .Lroute_find_alias:
@@ -441,7 +441,7 @@ gateway_handle:
     je .Lroute_notfound
     movq RQ_AUTH(%rbx), %rsi
     gas_test_jz q, %rsi, .Lroute_unauthorized
-    gas_call_addr cfg_admin, a_strlen
+    gas_call_addr cfg_admin, mem_strlen
     cmpq RQ_AUTH_LEN(%rbx), %rax
     jne .Lroute_unauthorized
     movq RQ_AUTH(%rbx), %rsi
@@ -697,7 +697,7 @@ gateway_handle:
     leaq err_storage(%rip), %rdx
 .Lroute_error_z:
     movq %rdx, %rdi
-    call a_strlen
+    call mem_strlen
     movq %rax, %rcx
 .Lroute_reply:
     movq %r12, %rdi
@@ -828,7 +828,7 @@ route_gemini_conversion_body:
     call a_copy
     movq %rax, %rbx
     movq %r12, %rdi
-    call a_strlen
+    call mem_strlen
     movq %rax, %rsi
     movq %r12, %rdi
     movq %rbx, %rdx
@@ -922,7 +922,7 @@ route_parse_json:
 route_find:
     pushq %rbx
     movq %rdi, %rbx
-    call a_strlen
+    call mem_strlen
     movq %rax, %r8
     movq %rbx, %rcx
     movq route_req+RQ_BODY(%rip), %rdi
@@ -954,7 +954,7 @@ route_number:
     leaq route_number_text(%rip), %rdi
     movb $0, (%rdi,%rax)
     movq %rax, (%rsp)
-    call a_strlen
+    call mem_strlen
     cmpq (%rsp), %rax
     jne .Lnumber_invalid
     call a_u64
@@ -992,7 +992,7 @@ route_model_list:
     movq %rax, %r15
     leaq route_allowed_models(%rip), %rdi
     movb $0, (%rdi,%rax)
-    call a_strlen
+    call mem_strlen
     cmpq %r15, %rax
     jne .Lmodel_list_bad
     jmp .Lmodel_list_ok
@@ -1109,7 +1109,7 @@ route_rewrite_model:
     leaq cfg_models+MD_REMOTE(%rip), %r14
     addq %rax, %r14
     movq %r14, %rdi
-    call a_strlen
+    call mem_strlen
     movq %rax, %rsi
     movq %r14, %rdi
     movq %r13, %rdx
@@ -1182,7 +1182,7 @@ route_gemini_path:
     call a_copy
     movq %rax, %rbx
     movq %r12, %rdi
-    call a_strlen
+    call mem_strlen
     movq %rax, %rdx
     movq %rbx, %rdi
     movq %r12, %rsi
@@ -1195,7 +1195,7 @@ route_gemini_path:
 .Lgemini_suffix:
     movq %rsi, %r13
     movq %rsi, %rdi
-    call a_strlen
+    call mem_strlen
     leaq 1(%rax), %rdx
     movq %rbx, %rdi
     movq %r13, %rsi
@@ -1239,7 +1239,7 @@ route_models:
     call a_copy
     movq %rax, %rbx
     movq %r13, %rdi
-    call a_strlen
+    call mem_strlen
     movq %rax, %rsi
     movq %r13, %rdi
     movq %rbx, %rdx

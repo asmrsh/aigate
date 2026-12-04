@@ -10,13 +10,6 @@
     gas_pop rsi, rdi
 .endm
 
-.globl a_strlen
-.type a_strlen,@function
-# in: rdi | clobber: rax | ret: rax
-a_strlen:
-    jmp mem_strlen
-.size a_strlen,.-a_strlen
-
 .globl a_equal
 .type a_equal,@function
 # in: rdi, rsi | clobber: rax, rcx, rdx | ret: rax

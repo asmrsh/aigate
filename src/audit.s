@@ -30,7 +30,7 @@ audit_request:
     audit_uint KEY_ID
     audit_literal model
     movq %r13, %rdi
-    call a_strlen
+    call mem_strlen
     movq %rax, %rsi
     movq %r13, %rdi
     movq %r12, %rdx

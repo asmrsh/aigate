@@ -114,7 +114,7 @@ sc_append:
 sc_z:
     pushq %rbx
     movq %rdi, %rbx
-    call a_strlen
+    call mem_strlen
     movq %rax, %rsi
     movq %rbx, %rdi
     call sc_append
@@ -145,7 +145,7 @@ sc_get:
     subq $8, %rsp
     gas_save_args rbx, r12
     movq %rsi, %rdi
-    call a_strlen
+    call mem_strlen
     movq %rax, %r8
     movq sc_input(%rip), %rdi
     leaq sc_tokens(%rip), %rsi
@@ -230,7 +230,7 @@ sc_equal_string:
     gas_test_js q, %rax, .SCequal_no
     movq %rax, %rbx
     movq %r12, %rdi
-    call a_strlen
+    call mem_strlen
     cmpq %rbx, %rax
     jne .SCequal_no
     leaq sc_scratch(%rip), %rdi

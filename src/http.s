@@ -396,7 +396,7 @@ h_headers:
     jmp .Hheader_next
 .Hheader_bearer:
     movq %rbx, %rdi
-    call a_strlen
+    call mem_strlen
     cmpq $7, %rax
     jbe .Hheaders_auth_bad
     movq %rbx, %rdi
@@ -418,7 +418,7 @@ h_headers:
     cmpq $0, h_auth(%rip)
     jne .Hheaders_bad
     movq %rbx, %rdi
-    call a_strlen
+    call mem_strlen
     gas_test_jz q, %rax, .Hheaders_auth_bad
     movq %rbx, h_auth(%rip)
     movq %rax, h_auth_len(%rip)
@@ -841,7 +841,7 @@ h_append:
 h_append_z:
     pushq %rbx
     movq %rdi, %rbx
-    call a_strlen
+    call mem_strlen
     movq %rax, %rsi
     movq %rbx, %rdi
     call h_append
@@ -1951,7 +1951,7 @@ http_proxy:
     gas_test_jz q, %rax, .Hproxy_gateway
     movq %rax, 8(%rsp)
     movq %rbx, %rdi
-    call a_strlen
+    call mem_strlen
     cmpq $12, %rax
     jb .Hproxy_gateway
     cmpb $32, 8(%rbx)

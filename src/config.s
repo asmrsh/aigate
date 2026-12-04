@@ -160,7 +160,7 @@ config_line:
     je .Lline_bad
     movq %rax, %rbx
     movq %rax, %rdi
-    call a_strlen
+    call mem_strlen
     cmpq $32, %rax
     jb .Lline_bad
     config_copy cfg_admin(%rip), %rbx, 256
@@ -222,7 +222,7 @@ config_line:
     je .Lline_bad
     movq %rax, UP_KEY(%rbx)
     movq %rax, %rdi
-    call a_strlen
+    call mem_strlen
     testq %rax, %rax
     je .Lline_bad
     cmpq $8192, %rax
