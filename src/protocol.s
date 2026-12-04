@@ -1,12 +1,13 @@
 .include "include/asm.inc"
 .include "include/aigate.inc"
 
-.macro GET object,key,length
-    a_call_label p_find, \object, \key, \length
+# Key names refer to .Lk_* literals in protocol_data.inc.
+.macro GET object,key
+    a_call_label p_find, \object, .Lk_\key, .Lk_\key\()_len
 .endm
 
-.macro GET_NUMBER object,key,length
-    a_call_label p_number, \object, \key, \length
+.macro GET_NUMBER object,key
+    a_call_label p_number, \object, .Lk_\key, .Lk_\key\()_len
 .endm
 
 .macro DECODE token,buffer,capacity
@@ -181,7 +182,7 @@ usage_extract:
     call p_find
     testq %rax, %rax
     js .Lusage_none
-    GET %rax, .Lk_usage, 5
+    GET %rax, usage
     jmp .Lusage_object
 .Lusage_g_find:
     leaq .Lk_metadata(%rip), %rsi
@@ -204,7 +205,7 @@ usage_extract:
     je .Lusage_anthropic
     cmpq $PROTO_RESPONSES, %rbp
     je .Lusage_responses
-    GET_NUMBER %r15, .Lk_prompt, 13
+    GET_NUMBER %r15, prompt
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_chat_output
@@ -212,20 +213,20 @@ usage_extract:
     orq $1, 40(%rsp)
     movq $1, 48(%rsp)
 .Lusage_chat_output:
-    GET_NUMBER %r15, .Lk_completion, 17
+    GET_NUMBER %r15, completion
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_chat_details
     movq %rax, 8(%rsp)
     orq $2, 40(%rsp)
 .Lusage_chat_details:
-    GET %r15, .Lk_prompt_details, 21
+    GET %r15, prompt_details
     movq %rax, %r12
-    GET %r15, .Lk_completion_details, 25
+    GET %r15, completion_details
     movq %rax, %r13
     jmp .Lusage_details
 .Lusage_responses:
-    GET_NUMBER %r15, .Lk_input, 12
+    GET_NUMBER %r15, input
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_res_output
@@ -233,16 +234,16 @@ usage_extract:
     orq $1, 40(%rsp)
     movq $1, 48(%rsp)
 .Lusage_res_output:
-    GET_NUMBER %r15, .Lk_output, 13
+    GET_NUMBER %r15, output
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_res_details
     movq %rax, 8(%rsp)
     orq $2, 40(%rsp)
 .Lusage_res_details:
-    GET %r15, .Lk_input_details, 20
+    GET %r15, input_details
     movq %rax, %r12
-    GET %r15, .Lk_output_details, 21
+    GET %r15, output_details
     movq %rax, %r13
 .Lusage_details:
     testq %r12, %r12
@@ -253,7 +254,7 @@ usage_extract:
     je .Lusage_reasoning_details
     cmpq $J_OBJECT, %rax
     jne .Lusage_invalid
-    GET_NUMBER %r12, .Lk_cached, 13
+    GET_NUMBER %r12, cached
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_reasoning_details
@@ -268,7 +269,7 @@ usage_extract:
     je .Lusage_commit
     cmpq $J_OBJECT, %rax
     jne .Lusage_invalid
-    GET_NUMBER %r13, .Lk_reasoning, 16
+    GET_NUMBER %r13, reasoning
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_commit
@@ -276,28 +277,28 @@ usage_extract:
     orq $16, 40(%rsp)
     jmp .Lusage_commit
 .Lusage_anthropic:
-    GET_NUMBER %r15, .Lk_input, 12
+    GET_NUMBER %r15, input
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_ant_output
     movq %rax, 0(%rsp)
     orq $1, 40(%rsp)
 .Lusage_ant_output:
-    GET_NUMBER %r15, .Lk_output, 13
+    GET_NUMBER %r15, output
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_ant_read
     movq %rax, 8(%rsp)
     orq $2, 40(%rsp)
 .Lusage_ant_read:
-    GET_NUMBER %r15, .Lk_cache_read, 23
+    GET_NUMBER %r15, cache_read
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_ant_write
     movq %rax, 16(%rsp)
     orq $4, 40(%rsp)
 .Lusage_ant_write:
-    GET_NUMBER %r15, .Lk_cache_write, 27
+    GET_NUMBER %r15, cache_write
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_commit
@@ -305,7 +306,7 @@ usage_extract:
     orq $8, 40(%rsp)
     jmp .Lusage_commit
 .Lusage_gemini:
-    GET_NUMBER %r15, .Lk_g_prompt, 16
+    GET_NUMBER %r15, g_prompt
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_g_output
@@ -313,7 +314,7 @@ usage_extract:
     orq $1, 40(%rsp)
     movq $1, 48(%rsp)
 .Lusage_g_output:
-    GET_NUMBER %r15, .Lk_g_output, 20
+    GET_NUMBER %r15, g_output
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_g_cache
@@ -321,21 +322,21 @@ usage_extract:
     orq $2, 40(%rsp)
     movq $1, 56(%rsp)
 .Lusage_g_cache:
-    GET_NUMBER %r15, .Lk_g_cache, 23
+    GET_NUMBER %r15, g_cache
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_g_thoughts
     movq %rax, 16(%rsp)
     orq $4, 40(%rsp)
 .Lusage_g_thoughts:
-    GET_NUMBER %r15, .Lk_g_thoughts, 18
+    GET_NUMBER %r15, g_thoughts
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_g_tool
     movq %rax, 32(%rsp)
     orq $16, 40(%rsp)
 .Lusage_g_tool:
-    GET_NUMBER %r15, .Lk_g_tool_tokens, 23
+    GET_NUMBER %r15, g_tool_tokens
     testq %rdx, %rdx
     js .Lusage_invalid
     jz .Lusage_g_merge
@@ -446,8 +447,8 @@ usage_extract:
     movq %rax, \cursor
 .endm
 
-.macro EQ index,text,length
-    a_call_label p_equals, \index, \text, \length
+.macro EQ index,text
+    a_call_label p_equals, \index, \text, \text\()_len
 .endm
 
 .macro CHECK object,keys,failure
@@ -627,7 +628,7 @@ p_convert:
     js .Lconvert_invalid
     cmpq $0, p_mode(%rip)
     jne .Lconvert_dispatch
-    GET $0,.Lk_stream,6
+    GET $0,stream
     testq %rax, %rax
     js .Lconvert_dispatch
     movq %rax, %rdi
@@ -751,7 +752,7 @@ p_invalid:
 .type p_open_model,@function
 p_open_model:
     pushq %rbx
-    GET $0,.Lk_model,5
+    GET $0,model
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Lmodel_invalid
@@ -793,29 +794,29 @@ p_content_inner:
 .Lcontent_loop:
     cmpq %r13, %r12
     jae .Lcontent_done
-    GET %r12,.Lk_type,4
+    GET %r12,type
     movq %rax, %r15
-    EQ %r15,.Lstr_text,4
+    EQ %r15,.Lstr_text
     testq %rax, %rax
     jnz .Lcontent_text
-    EQ %r15,.Lstr_input_text,10
+    EQ %r15,.Lstr_input_text
     testq %rax, %rax
     jnz .Lcontent_text
-    EQ %r15,.Lstr_output_text,11
+    EQ %r15,.Lstr_output_text
     testq %rax, %rax
     jnz .Lcontent_text
-    EQ %r15,.Lstr_image_url,9
+    EQ %r15,.Lstr_image_url
     testq %rax, %rax
     jnz .Lcontent_image
-    EQ %r15,.Lstr_input_image,11
+    EQ %r15,.Lstr_input_image
     testq %rax, %rax
     jnz .Lcontent_image
-    EQ %r15,.Lstr_image,5
+    EQ %r15,.Lstr_image
     testq %rax, %rax
     jnz .Lcontent_image
     cmpq $0, 0(%rsp)
     je .Lcontent_unsupported
-    EQ %r15,.Lstr_tool_use,8
+    EQ %r15,.Lstr_tool_use
     testq %rax, %rax
     jnz .Lcontent_skip
     jmp .Lcontent_unsupported
@@ -831,7 +832,7 @@ p_content_inner:
     jmp .Lcontent_skip
 .Lcontent_text:
     CHECK %r12,.Ltext_keys,.Lcontent_unsupported
-    GET %r12,.Lk_annotations,11
+    GET %r12,annotations
     testq %rax, %rax
     js .Lcontent_logprobs
     TAKE_KIND %rbx
@@ -843,7 +844,7 @@ p_content_inner:
     cmpq %rbx, %rax
     jne .Lcontent_unsupported
 .Lcontent_logprobs:
-    GET %r12,.Lk_logprobs,8
+    GET %r12,logprobs
     testq %rax, %rax
     js .Lcontent_text_value
     TAKE_KIND %rbx
@@ -855,7 +856,7 @@ p_content_inner:
     cmpq %rbx, %rax
     jne .Lcontent_unsupported
 .Lcontent_text_value:
-    GET %r12,.Lk_text,4
+    GET %r12,text
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Lcontent_invalid
@@ -981,13 +982,13 @@ p_image_block:
     cmpq $PROTO_ANTHROPIC, %rbp
     jne .Limage_to_chat
     CHECK %r12,.Limage_keys,.Limage_unsupported
-    GET %r12,.Lk_image_url,9
+    GET %r12,image_url
     movq %rax, %r13
     CHECK %r13,.Limageurl_keys,.Limage_unsupported
-    GET %r13,.Lk_detail,6
+    GET %r13,detail
     testq %rax, %rax
     jns .Limage_unsupported
-    GET %r13,.Lk_url,3
+    GET %r13,url
     movq %rax, %r14
     DECODE %rax, p_string_buf, 1048576
     testq %rax, %rax
@@ -1039,21 +1040,21 @@ p_image_block:
     cmpq $PROTO_RESPONSES, p_source(%rip)
     je .Limage_res_to_chat
     CHECK %r12,.Lant_image_keys,.Limage_unsupported
-    GET %r12,.Lk_source,6
+    GET %r12,source
     movq %rax, %r13
     CHECK %r13,.Lant_source_keys,.Limage_unsupported
-    GET %r13,.Lk_type,4
+    GET %r13,type
     movq %rax, %r14
-    EQ %r14,.Lstr_url,3
+    EQ %r14,.Lstr_url
     testq %rax, %rax
     jnz .Limage_chat_url
-    EQ %r14,.Lstr_base64,6
+    EQ %r14,.Lstr_base64
     testq %rax, %rax
     jz .Limage_unsupported
     leaq p_join(%rip), %rbx
     movl $0x61746164, (%rbx)
     movb $58, 4(%rbx)
-    GET %r13,.Lk_media_type,10
+    GET %r13,media_type
     movq %rax, %rdi
     leaq 5(%rbx), %rsi
     movq $1048563, %rdx
@@ -1064,7 +1065,7 @@ p_image_block:
     movabsq $0x2c3436657361623b, %rax
     movq %rax, (%rbx,%r14)
     addq $8, %r14
-    GET %r13,.Lk_data,4
+    GET %r13,data
     movq %rax, %rdi
     leaq (%rbx,%r14), %rsi
     movq $1048576, %rdx
@@ -1081,7 +1082,7 @@ p_image_block:
     jmp .Limage_done
 .Limage_chat_url:
     OUT "{\"type\":\"image_url\",\"image_url\":{\"url\":"
-    GET %r13,.Lk_url,3
+    GET %r13,url
     TAKE_KIND %r14
     cmpq $J_STRING, %rax
     jne .Limage_invalid
@@ -1091,17 +1092,17 @@ p_image_block:
     jmp .Limage_done
 .Limage_to_res:
     CHECK %r12,.Limage_keys,.Limage_unsupported
-    GET %r12,.Lk_image_url,9
+    GET %r12,image_url
     movq %rax, %r13
     CHECK %r13,.Limageurl_keys,.Limage_unsupported
-    GET %r13,.Lk_url,3
+    GET %r13,url
     TAKE_KIND %r14
     cmpq $J_STRING, %rax
     jne .Limage_invalid
     OUT "{\"type\":\"input_image\",\"image_url\":"
     movq %r14, %rdi
     call p_raw
-    GET %r13,.Lk_detail,6
+    GET %r13,detail
     movq %rax, %r14
     testq %rax, %rax
     js .Limage_res_end
@@ -1113,14 +1114,14 @@ p_image_block:
     jmp .Limage_done
 .Limage_res_to_chat:
     CHECK %r12,.Lres_image_keys,.Limage_unsupported
-    GET %r12,.Lk_image_url,9
+    GET %r12,image_url
     TAKE_KIND %r14
     cmpq $J_STRING, %rax
     jne .Limage_invalid
     OUT "{\"type\":\"image_url\",\"image_url\":{\"url\":"
     movq %r14, %rdi
     call p_raw
-    GET %r12,.Lk_detail,6
+    GET %r12,detail
     movq %rax, %r14
     testq %rax, %rax
     js .Limage_res_chat_end
@@ -1147,7 +1148,7 @@ p_request_options:
     gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %rbp
-    GET $0,.Lk_stream,6
+    GET $0,stream
     testq %rax, %rax
     js .Loptions_start
     movq %rax, %rdi
@@ -1161,16 +1162,16 @@ p_request_options:
     jne .Loptions_start
     OUT ",\"stream_options\":{\"include_usage\":true}"
 .Loptions_start:
-    GET $0,.Lk_max,10
+    GET $0,max
     movq %rax, %r12
     cmpq $PROTO_RESPONSES, p_source(%rip)
     jne .Loptions_chat_limit
-    GET $0,.Lk_max_output,17
+    GET $0,max_output
     movq %rax, %r12
 .Loptions_chat_limit:
     cmpq $PROTO_OPENAI, p_source(%rip)
     jne .Loptions_limit
-    GET $0,.Lk_max_completion,21
+    GET $0,max_completion
     testq %rax, %rax
     js .Loptions_limit
     testq %r12, %r12
@@ -1203,7 +1204,7 @@ p_request_options:
     cmpq $PROTO_ANTHROPIC, %rbp
     je .Loptions_invalid
 .Loptions_temperature:
-    GET $0,.Lk_temperature,11
+    GET $0,temperature
     movq %rax, %r12
     testq %rax, %rax
     js .Loptions_top
@@ -1215,7 +1216,7 @@ p_request_options:
     movq %r12, %rdi
     call p_raw
 .Loptions_top:
-    GET $0,.Lk_top_p,5
+    GET $0,top_p
     movq %rax, %r12
     testq %rax, %rax
     js .Loptions_stop
@@ -1227,10 +1228,10 @@ p_request_options:
     movq %r12, %rdi
     call p_raw
 .Loptions_stop:
-    GET $0,.Lk_stop,4
+    GET $0,stop
     cmpq $PROTO_ANTHROPIC, p_source(%rip)
     jne .Loptions_stop_found
-    GET $0,.Lk_stop_sequences,14
+    GET $0,stop_sequences
 .Loptions_stop_found:
     movq %rax, %r12
     testq %rax, %rax
@@ -1278,7 +1279,7 @@ p_tool_definitions:
     gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %rbp
-    GET $0,.Lk_tools,5
+    GET $0,tools
     movq %rax, %r12
     testq %rax, %rax
     js .Ldefs_choice
@@ -1302,18 +1303,18 @@ p_tool_definitions:
     cmpq $PROTO_RESPONSES, p_source(%rip)
     je .Ldefs_from_res
     CHECK %r12,.Lchat_tool_keys,.Ldefs_unsupported
-    GET %r12,.Lk_type,4
-    EQ %rax,.Lstr_function,8
+    GET %r12,type
+    EQ %rax,.Lstr_function
     testq %rax, %rax
     jz .Ldefs_unsupported
-    GET %r12,.Lk_function,8
+    GET %r12,function
     movq %rax, %r15
     CHECK %r15,.Lchat_toolfn_keys,.Ldefs_unsupported
     jmp .Ldefs_open
 .Ldefs_from_res:
     CHECK %r15,.Lres_tool_keys,.Ldefs_unsupported
-    GET %r15,.Lk_type,4
-    EQ %rax,.Lstr_function,8
+    GET %r15,type
+    EQ %rax,.Lstr_function
     testq %rax, %rax
     jz .Ldefs_unsupported
     jmp .Ldefs_open
@@ -1332,13 +1333,13 @@ p_tool_definitions:
 .Ldefs_res_open:
     OUT "{\"type\":\"function\",\"name\":"
 .Ldefs_name:
-    GET %r15,.Lk_name,4
+    GET %r15,name
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Ldefs_invalid
     movq %rbx, %rdi
     call p_raw
-    GET %r15,.Lk_description,11
+    GET %r15,description
     testq %rax, %rax
     js .Ldefs_schema
     movq %rax, %rbx
@@ -1346,10 +1347,10 @@ p_tool_definitions:
     movq %rbx, %rdi
     call p_raw
 .Ldefs_schema:
-    GET %r15,.Lk_parameters,10
+    GET %r15,parameters
     cmpq $PROTO_ANTHROPIC, p_source(%rip)
     jne .Ldefs_schema_found
-    GET %r15,.Lk_schema,12
+    GET %r15,schema
 .Ldefs_schema_found:
     TAKE_KIND %rbx
     cmpq $J_OBJECT, %rax
@@ -1383,7 +1384,7 @@ p_tool_definitions:
 .Ldefs_end:
     OUT "]"
 .Ldefs_choice:
-    GET $0,.Lk_tool_choice,11
+    GET $0,tool_choice
     movq %rax, %r12
     testq %rax, %rax
     js .Ldefs_done
@@ -1391,13 +1392,13 @@ p_tool_definitions:
     je .Ldefs_choice_source_ant
     cmpq $PROTO_ANTHROPIC, %rbp
     je .Ldefs_choice_source_ant
-    EQ %r12,.Lstr_auto,4
+    EQ %r12,.Lstr_auto
     testq %rax, %rax
     jnz .Ldefs_choice_copy
-    EQ %r12,.Lstr_none,4
+    EQ %r12,.Lstr_none
     testq %rax, %rax
     jnz .Ldefs_choice_copy
-    EQ %r12,.Lstr_required,8
+    EQ %r12,.Lstr_required
     testq %rax, %rax
     jz .Ldefs_unsupported
 .Ldefs_choice_copy:
@@ -1408,13 +1409,13 @@ p_tool_definitions:
 .Ldefs_choice_source_ant:
     cmpq $PROTO_OPENAI, %rbp
     je .Ldefs_choice_to_chat
-    EQ %r12,.Lstr_auto,4
+    EQ %r12,.Lstr_auto
     testq %rax, %rax
     jnz .Ldefs_choice_ant_auto
-    EQ %r12,.Lstr_none,4
+    EQ %r12,.Lstr_none
     testq %rax, %rax
     jnz .Ldefs_choice_ant_none
-    EQ %r12,.Lstr_required,8
+    EQ %r12,.Lstr_required
     testq %rax, %rax
     jnz .Ldefs_choice_ant_any
     jmp .Ldefs_unsupported
@@ -1429,15 +1430,15 @@ p_tool_definitions:
     jmp .Ldefs_done
 .Ldefs_choice_to_chat:
     CHECK %r12,.Lchoice_type_keys,.Ldefs_unsupported
-    GET %r12,.Lk_type,4
+    GET %r12,type
     movq %rax, %r15
-    EQ %r15,.Lstr_auto,4
+    EQ %r15,.Lstr_auto
     testq %rax, %rax
     jnz .Ldefs_choice_chat_auto
-    EQ %r15,.Lstr_none,4
+    EQ %r15,.Lstr_none
     testq %rax, %rax
     jnz .Ldefs_choice_chat_none
-    EQ %r15,.Lstr_any,3
+    EQ %r15,.Lstr_any
     testq %rax, %rax
     jnz .Ldefs_choice_chat_any
     jmp .Ldefs_unsupported
@@ -1481,11 +1482,11 @@ p_chat_calls:
     CHECK %r12,.Lchat_call_keys,.Lcalls_unsupported
     movq %r12, %rdi
     call p_g_allow_id_marker
-    GET %r12,.Lk_type,4
-    EQ %rax,.Lstr_function,8
+    GET %r12,type
+    EQ %rax,.Lstr_function
     testq %rax, %rax
     jz .Lcalls_unsupported
-    GET %r12,.Lk_function,8
+    GET %r12,function
     movq %rax, %r15
     CHECK %r15,.Lchat_fn_keys,.Lcalls_unsupported
     testq %r14, %r14
@@ -1493,21 +1494,21 @@ p_chat_calls:
     OUT ","
 .Lcalls_open:
     OUT "{\"type\":\"tool_use\",\"id\":"
-    GET %r12,.Lk_id,2
+    GET %r12,id
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Lcalls_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"name\":"
-    GET %r15,.Lk_name,4
+    GET %r15,name
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Lcalls_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"input\":"
-    GET %r15,.Lk_arguments,9
+    GET %r15,arguments
     movq %rax, %rdi
     testq %rax, %rax
     js .Lcalls_invalid
@@ -1542,8 +1543,8 @@ p_ant_calls:
 .Lacalls_loop:
     cmpq %r13, %r12
     jae .Lacalls_end
-    GET %r12,.Lk_type,4
-    EQ %rax,.Lstr_tool_use,8
+    GET %r12,type
+    EQ %rax,.Lstr_tool_use
     testq %rax, %rax
     jz .Lacalls_next
     CHECK %r12,.Ltooluse_keys,.Lacalls_unsupported
@@ -1555,21 +1556,21 @@ p_ant_calls:
     OUT ","
 .Lacalls_open:
     OUT "{\"type\":\"function\",\"id\":"
-    GET %r12,.Lk_id,2
+    GET %r12,id
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Lacalls_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"function\":{\"name\":"
-    GET %r12,.Lk_name,4
+    GET %r12,name
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Lacalls_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"arguments\":"
-    GET %r12,.Lk_input_arg,5
+    GET %r12,input_arg
     TAKE_KIND %rbx
     cmpq $J_OBJECT, %rax
     jne .Lacalls_invalid
@@ -1615,11 +1616,11 @@ p_chat_res_calls:
     CHECK %r12,.Lchat_call_keys,.Lrcalls_unsupported
     movq %r12, %rdi
     call p_g_allow_id_marker
-    GET %r12,.Lk_type,4
-    EQ %rax,.Lstr_function,8
+    GET %r12,type
+    EQ %rax,.Lstr_function
     testq %rax, %rax
     jz .Lrcalls_unsupported
-    GET %r12,.Lk_function,8
+    GET %r12,function
     movq %rax, %r15
     CHECK %r15,.Lchat_fn_keys,.Lrcalls_unsupported
     testq %r14, %r14
@@ -1627,23 +1628,23 @@ p_chat_res_calls:
     OUT ","
 .Lrcalls_open:
     OUT "{\"type\":\"function_call\",\"call_id\":"
-    GET %r12,.Lk_id,2
+    GET %r12,id
     movq %rax, %rdi
     call p_raw
     cmpq $0, p_mode(%rip)
     je .Lrcalls_name
     OUT ",\"id\":"
-    GET %r12,.Lk_id,2
+    GET %r12,id
     movq %rax, %rdi
     call p_raw
     OUT ",\"status\":\"completed\""
 .Lrcalls_name:
     OUT ",\"name\":"
-    GET %r15,.Lk_name,4
+    GET %r15,name
     movq %rax, %rdi
     call p_raw
     OUT ",\"arguments\":"
-    GET %r15,.Lk_arguments,9
+    GET %r15,arguments
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Lrcalls_invalid
@@ -1672,21 +1673,21 @@ p_res_chat_call:
     movq %rdi, %r12
     CHECK %r12,.Lres_call_keys,.Lrcc_unsupported
     OUT "{\"type\":\"function\",\"id\":"
-    GET %r12,.Lk_call_id,7
+    GET %r12,call_id
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Lrcc_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"function\":{\"name\":"
-    GET %r12,.Lk_name,4
+    GET %r12,name
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Lrcc_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"arguments\":"
-    GET %r12,.Lk_arguments,9
+    GET %r12,arguments
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Lrcc_invalid
@@ -1747,20 +1748,20 @@ p_join_text:
 .Ljoin_loop:
     cmpq %r13, %r12
     jae .Ljoin_encode
-    GET %r12,.Lk_type,4
+    GET %r12,type
     movq %rax, %r15
-    EQ %r15,.Lstr_tool_use,8
+    EQ %r15,.Lstr_tool_use
     testq %rax, %rax
     jnz .Ljoin_next
-    EQ %r15,.Lstr_text,4
+    EQ %r15,.Lstr_text
     testq %rax, %rax
     jnz .Ljoin_block
-    EQ %r15,.Lstr_output_text,11
+    EQ %r15,.Lstr_output_text
     testq %rax, %rax
     jz .Ljoin_unsupported
 .Ljoin_block:
     CHECK %r12,.Ltext_keys,.Ljoin_unsupported
-    GET %r12,.Lk_annotations,11
+    GET %r12,annotations
     testq %rax, %rax
     js .Ljoin_logprobs
     TAKE_KIND %rbx
@@ -1772,7 +1773,7 @@ p_join_text:
     cmpq %rbx, %rax
     jne .Ljoin_unsupported
 .Ljoin_logprobs:
-    GET %r12,.Lk_logprobs,8
+    GET %r12,logprobs
     testq %rax, %rax
     js .Ljoin_text_value
     TAKE_KIND %rbx
@@ -1784,7 +1785,7 @@ p_join_text:
     cmpq %rbx, %rax
     jne .Ljoin_unsupported
 .Ljoin_text_value:
-    GET %r12,.Lk_text,4
+    GET %r12,text
     movq %rax, %rbx
     jmp .Ljoin_decode
 .Ljoin_string:
@@ -1960,10 +1961,10 @@ p_response_header:
     gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %rbp
-    GET $0,.Lk_id,2
+    GET $0,id
     cmpq $PROTO_GEMINI, p_source(%rip)
     jne .Lrheader_id_found
-    GET $0,.Lk_response_id,10
+    GET $0,response_id
 .Lrheader_id_found:
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
@@ -1984,10 +1985,10 @@ p_response_header:
 .Lrheader_gem_model:
     OUT ",\"modelVersion\":"
 .Lrheader_model_key:
-    GET $0,.Lk_model,5
+    GET $0,model
     cmpq $PROTO_GEMINI, p_source(%rip)
     jne .Lrheader_model_found
-    GET $0,.Lk_model_version,12
+    GET $0,model_version
 .Lrheader_model_found:
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
@@ -2034,7 +2035,7 @@ p_res_request:
     js .Lrr_done
     OUT ",\"messages\":["
     xorq %r14, %r14
-    GET $0,.Lk_instructions,12
+    GET $0,instructions
     movq %rax, %rbx
     testq %rax, %rax
     js .Lrr_input
@@ -2048,7 +2049,7 @@ p_res_request:
     OUT "}"
     movq $1, %r14
 .Lrr_input:
-    GET $0,.Lk_input_arg,5
+    GET $0,input_arg
     TAKE_KIND %r12
     cmpq $J_STRING, %rax
     je .Lrr_string
@@ -2062,31 +2063,31 @@ p_res_request:
     jz .Lrr_kind
     OUT ","
 .Lrr_kind:
-    GET %r12,.Lk_type,4
+    GET %r12,type
     movq %rax, %r15
     testq %rax, %rax
     js .Lrr_message
-    EQ %r15,.Lstr_message,7
+    EQ %r15,.Lstr_message
     testq %rax, %rax
     jnz .Lrr_message
-    EQ %r15,.Lstr_function_call,13
+    EQ %r15,.Lstr_function_call
     testq %rax, %rax
     jnz .Lrr_call
-    EQ %r15,.Lstr_function_output,20
+    EQ %r15,.Lstr_function_output
     testq %rax, %rax
     jnz .Lrr_result
     jmp .Lrr_unsupported
 .Lrr_message:
     CHECK %r12,.Lres_message_keys,.Lrr_unsupported
     OUT "{\"role\":"
-    GET %r12,.Lk_role,4
+    GET %r12,role
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Lrr_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"content\":"
-    GET %r12,.Lk_content,7
+    GET %r12,content
     movq %rax, %rdi
     movq $PROTO_OPENAI, %rsi
     xorq %rdx, %rdx
@@ -2102,11 +2103,11 @@ p_res_request:
 .Lrr_result:
     CHECK %r12,.Lres_result_keys,.Lrr_unsupported
     OUT "{\"role\":\"tool\",\"tool_call_id\":"
-    GET %r12,.Lk_call_id,7
+    GET %r12,call_id
     movq %rax, %rdi
     call p_raw
     OUT ",\"content\":"
-    GET %r12,.Lk_output_arg,6
+    GET %r12,output_arg
     movq %rax, %rdi
     movq $PROTO_OPENAI, %rsi
     xorq %rdx, %rdx
@@ -2154,7 +2155,7 @@ p_gem_request:
     js .Lgr_done
     OUT ",\"messages\":["
     xorq %r14, %r14
-    GET $0,.Lk_system_instruction,17
+    GET $0,system_instruction
     movq %rax, %rbx
     testq %rax, %rax
     js .Lgr_messages
@@ -2165,7 +2166,7 @@ p_gem_request:
     OUT "}"
     movq $1, %r14
 .Lgr_messages:
-    GET $0,.Lk_contents,8
+    GET $0,contents
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lgr_invalid
@@ -2173,12 +2174,12 @@ p_gem_request:
 .Lgr_loop:
     cmpq %r13, %r12
     jae .Lgr_end
-    GET %r12,.Lk_parts,5
+    GET %r12,parts
     TAKE_KIND %rbx
     cmpq $J_ARRAY, %rax
     jne .Lgr_invalid
     leaq 1(%rbx), %rdi
-    GET %rdi,.Lk_g_result,16
+    GET %rdi,g_result
     testq %rax, %rax
     js .Lgr_plain_message
     movq %r12, %rdi
@@ -2191,14 +2192,14 @@ p_gem_request:
     jz .Lgr_role
     OUT ","
 .Lgr_role:
-    GET %r12,.Lk_role,4
+    GET %r12,role
     movq %rax, %r15
     testq %rax, %rax
     js .Lgr_user
-    EQ %r15,.Lstr_user,4
+    EQ %r15,.Lstr_user
     testq %rax, %rax
     jnz .Lgr_user
-    EQ %r15,.Lstr_model,5
+    EQ %r15,.Lstr_model
     testq %rax, %rax
     jz .Lgr_unsupported
     OUT "{\"role\":\"assistant\",\"content\":"
@@ -2223,12 +2224,12 @@ p_gem_request:
     jmp .Lgr_loop
 .Lgr_end:
     OUT "]"
-    GET $0,.Lk_generation,16
+    GET $0,generation
     movq %rax, %r12
     testq %rax, %rax
     js .Lgr_close
     CHECK %r12,.Lgem_generation_keys,.Lgr_unsupported
-    GET %r12,.Lk_max_gemini,15
+    GET %r12,max_gemini
     movq %rax, %rbx
     testq %rax, %rax
     js .Lgr_temperature
@@ -2236,7 +2237,7 @@ p_gem_request:
     movq %rbx, %rdi
     call p_raw
 .Lgr_temperature:
-    GET %r12,.Lk_temperature,11
+    GET %r12,temperature
     movq %rax, %rbx
     testq %rax, %rax
     js .Lgr_top
@@ -2244,7 +2245,7 @@ p_gem_request:
     movq %rbx, %rdi
     call p_raw
 .Lgr_top:
-    GET %r12,.Lk_top_gemini,4
+    GET %r12,top_gemini
     movq %rax, %rbx
     testq %rax, %rax
     js .Lgr_stop
@@ -2252,7 +2253,7 @@ p_gem_request:
     movq %rbx, %rdi
     call p_raw
 .Lgr_stop:
-    GET %r12,.Lk_stop_gemini,13
+    GET %r12,stop_gemini
     movq %rax, %rbx
     testq %rax, %rax
     js .Lgr_close
@@ -2278,7 +2279,7 @@ p_res_response:
     gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lres_response_keys,.Lrrs_unsupported
-    GET $0,.Lk_output_arg,6
+    GET $0,output_arg
     movq %rax, %r12
     TAKE_KIND p_messages(%rip)
     cmpq $J_ARRAY, %rax
@@ -2288,20 +2289,20 @@ p_res_response:
 .Lrrs_scan:
     cmpq %r13, %r12
     jae .Lrrs_begin
-    GET %r12,.Lk_type,4
+    GET %r12,type
     movq %rax, %rbx
-    EQ %rbx,.Lstr_function_call,13
+    EQ %rbx,.Lstr_function_call
     testq %rax, %rax
     jnz .Lrrs_scan_next
-    EQ %rbx,.Lstr_message,7
+    EQ %rbx,.Lstr_message
     testq %rax, %rax
     jz .Lrrs_unsupported
     testq %r15, %r15
     jns .Lrrs_unsupported
     movq %r12, %r15
     CHECK %r12,.Lres_message_keys,.Lrrs_unsupported
-    GET %r12,.Lk_role,4
-    EQ %rax,.Lstr_assistant,9
+    GET %r12,role
+    EQ %rax,.Lstr_assistant
     testq %rax, %rax
     jz .Lrrs_unsupported
 .Lrrs_scan_next:
@@ -2313,7 +2314,7 @@ p_res_response:
     OUT ",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":"
     testq %r15, %r15
     js .Lrrs_empty
-    GET %r15,.Lk_content,7
+    GET %r15,content
     movq %rax, %rdi
     call p_join_text
     jmp .Lrrs_calls
@@ -2326,8 +2327,8 @@ p_res_response:
 .Lrrs_calls_loop:
     cmpq %r13, %r12
     jae .Lrrs_calls_end
-    GET %r12,.Lk_type,4
-    EQ %rax,.Lstr_function_call,13
+    GET %r12,type
+    EQ %rax,.Lstr_function_call
     testq %rax, %rax
     jz .Lrrs_calls_next
     testq %r14, %r14
@@ -2349,12 +2350,12 @@ p_res_response:
     OUT "]"
 .Lrrs_finish:
     OUT "},\"finish_reason\":"
-    GET $0,.Lk_status,6
+    GET $0,status
     movq %rax, %r12
-    EQ %r12,.Lstr_incomplete,10
+    EQ %r12,.Lstr_incomplete
     testq %rax, %rax
     jnz .Lrrs_length
-    EQ %r12,.Lstr_completed,9
+    EQ %r12,.Lstr_completed
     testq %rax, %rax
     jz .Lrrs_unsupported
     testq %r14, %r14
@@ -2388,7 +2389,7 @@ p_gem_response:
     subq $8, %rsp
     movq $0, p_g_count(%rip)
     CHECK $0,.Lgem_response_keys,.Lgrs_unsupported
-    GET $0,.Lk_candidates,10
+    GET $0,candidates
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lgrs_invalid
@@ -2403,7 +2404,7 @@ p_gem_response:
     movq $PROTO_OPENAI, %rdi
     call p_response_header
     OUT ",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":"
-    GET %r12,.Lk_content,7
+    GET %r12,content
     movq %rax, %r14
     movq %rax, %rdi
     call p_gem_join
@@ -2413,15 +2414,15 @@ p_gem_response:
     call p_gem_calls
     movq %rax, %r15
     OUT "},\"finish_reason\":"
-    GET %r12,.Lk_finish_gemini,12
+    GET %r12,finish_gemini
     movq %rax, %r13
-    EQ %r13,.Lstr_g_stop,4
+    EQ %r13,.Lstr_g_stop
     testq %rax, %rax
     jnz .Lgrs_stop
-    EQ %r13,.Lstr_g_max,10
+    EQ %r13,.Lstr_g_max
     testq %rax, %rax
     jnz .Lgrs_length
-    EQ %r13,.Lstr_g_safety,6
+    EQ %r13,.Lstr_g_safety
     testq %rax, %rax
     jnz .Lgrs_safety
     jmp .Lgrs_unsupported
@@ -2459,16 +2460,16 @@ p_chat_res_request:
     gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lchat_keys,.Lcrr_unsupported
-    GET $0,.Lk_stream_options,14
+    GET $0,stream_options
     testq %rax, %rax
     jns .Lcrr_unsupported
-    GET $0,.Lk_n,1
+    GET $0,n
     testq %rax, %rax
     jns .Lcrr_unsupported
     call p_open_model
     testq %rax, %rax
     js .Lcrr_done
-    GET $0,.Lk_messages,8
+    GET $0,messages
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lcrr_invalid
@@ -2479,28 +2480,28 @@ p_chat_res_request:
     cmpq %r13, %r12
     jae .Lcrr_end
     CHECK %r12,.Lchat_msg_keys,.Lcrr_unsupported
-    GET %r12,.Lk_role,4
+    GET %r12,role
     movq %rax, %r15
-    EQ %r15,.Lstr_tool,4
+    EQ %r15,.Lstr_tool
     testq %rax, %rax
     jnz .Lcrr_tool
-    EQ %r15,.Lstr_user,4
+    EQ %r15,.Lstr_user
     testq %rax, %rax
     jnz .Lcrr_content
-    EQ %r15,.Lstr_system,6
+    EQ %r15,.Lstr_system
     testq %rax, %rax
     jnz .Lcrr_content
-    EQ %r15,.Lstr_developer,9
+    EQ %r15,.Lstr_developer
     testq %rax, %rax
     jnz .Lcrr_content
-    EQ %r15,.Lstr_assistant,9
+    EQ %r15,.Lstr_assistant
     testq %rax, %rax
     jz .Lcrr_unsupported
 .Lcrr_content:
-    GET %r12,.Lk_tool_call_id,12
+    GET %r12,tool_call_id
     testq %rax, %rax
     jns .Lcrr_unsupported
-    GET %r12,.Lk_content,7
+    GET %r12,content
     TAKE_KIND %rbx
     gas_je_any q, %rax, .Lcrr_calls, $J_NULL, $-1
     testq %r14, %r14
@@ -2518,11 +2519,11 @@ p_chat_res_request:
     OUT "}"
     incq %r14
 .Lcrr_calls:
-    GET %r12,.Lk_tool_calls,10
+    GET %r12,tool_calls
     movq %rax, %rbx
     testq %rax, %rax
     js .Lcrr_next
-    EQ %r15,.Lstr_assistant,9
+    EQ %r15,.Lstr_assistant
     testq %rax, %rax
     jz .Lcrr_unsupported
     movq %rbx, %rdi
@@ -2536,11 +2537,11 @@ p_chat_res_request:
     OUT ","
 .Lcrr_tool_open:
     OUT "{\"type\":\"function_call_output\",\"call_id\":"
-    GET %r12,.Lk_tool_call_id,12
+    GET %r12,tool_call_id
     movq %rax, %rdi
     call p_raw
     OUT ",\"output\":"
-    GET %r12,.Lk_content,7
+    GET %r12,content
     movq %rax, %rdi
     movq $PROTO_RESPONSES, %rsi
     xorq %rdx, %rdx
@@ -2574,13 +2575,13 @@ p_chat_gem_request:
     subq $8, %rsp
     movq $0, p_g_count(%rip)
     CHECK $0,.Lchat_keys,.Lcgr_unsupported
-    GET $0,.Lk_stream_options,14
+    GET $0,stream_options
     testq %rax, %rax
     jns .Lcgr_unsupported
-    GET $0,.Lk_n,1
+    GET $0,n
     testq %rax, %rax
     jns .Lcgr_unsupported
-    GET $0,.Lk_messages,8
+    GET $0,messages
     movq %rax, %r12
     TAKE_KIND p_messages(%rip)
     cmpq $J_ARRAY, %rax
@@ -2593,22 +2594,22 @@ p_chat_gem_request:
     cmpq %r13, %r12
     jae .Lcgr_system_end
     CHECK %r12,.Lg_chat_msg_keys,.Lcgr_unsupported
-    GET %r12,.Lk_role,4
-    EQ %rax,.Lstr_system,6
+    GET %r12,role
+    EQ %rax,.Lstr_system
     testq %rax, %rax
     jz .Lcgr_not_system
     testq %r15, %r15
     jnz .Lcgr_unsupported
-    GET %r12,.Lk_tool_calls,10
+    GET %r12,tool_calls
     testq %rax, %rax
     jns .Lcgr_unsupported
-    GET %r12,.Lk_tool_call_id,12
+    GET %r12,tool_call_id
     testq %rax, %rax
     jns .Lcgr_unsupported
-    GET %r12,.Lk_extra,13
+    GET %r12,extra
     testq %rax, %rax
     jns .Lcgr_unsupported
-    GET %r12,.Lk_content,7
+    GET %r12,content
     TAKE_KIND %rbx
     gas_je_any q, %rax, .Lcgr_invalid, $J_NULL, $-1
     cmpq $J_ARRAY, %rax
@@ -2642,31 +2643,31 @@ p_chat_gem_request:
 .Lcgr_messages:
     cmpq %r13, %r12
     jae .Lcgr_end
-    GET %r12,.Lk_role,4
+    GET %r12,role
     movq %rax, %r15
-    EQ %r15,.Lstr_system,6
+    EQ %r15,.Lstr_system
     testq %rax, %rax
     jnz .Lcgr_next
     testq %r14, %r14
     jz .Lcgr_role
     OUT ","
 .Lcgr_role:
-    EQ %r15,.Lstr_tool,4
+    EQ %r15,.Lstr_tool
     testq %rax, %rax
     jnz .Lcgr_tool
-    GET %r12,.Lk_tool_call_id,12
+    GET %r12,tool_call_id
     testq %rax, %rax
     jns .Lcgr_unsupported
-    EQ %r15,.Lstr_user,4
+    EQ %r15,.Lstr_user
     testq %rax, %rax
     jnz .Lcgr_user
-    EQ %r15,.Lstr_assistant,9
+    EQ %r15,.Lstr_assistant
     testq %rax, %rax
     jz .Lcgr_unsupported
     OUT "{\"role\":\"model\",\"parts\":"
     jmp .Lcgr_content
 .Lcgr_user:
-    GET %r12,.Lk_tool_calls,10
+    GET %r12,tool_calls
     testq %rax, %rax
     jns .Lcgr_unsupported
     OUT "{\"role\":\"user\",\"parts\":"
@@ -2693,8 +2694,8 @@ p_chat_gem_request:
     ADVANCE_TOKEN %r12
     cmpq %r13, %r12
     jae .Lcgr_tool_end
-    GET %r12,.Lk_role,4
-    EQ %rax,.Lstr_tool,4
+    GET %r12,role
+    EQ %rax,.Lstr_tool
     testq %rax, %rax
     jnz .Lcgr_tool_loop
 .Lcgr_tool_end:
@@ -2704,9 +2705,9 @@ p_chat_gem_request:
 .Lcgr_end:
     OUT "],\"generationConfig\":{"
     xorq %r14, %r14
-    GET $0,.Lk_max,10
+    GET $0,max
     movq %rax, %r12
-    GET $0,.Lk_max_completion,21
+    GET $0,max_completion
     testq %rax, %rax
     js .Lcgr_limit
     testq %r12, %r12
@@ -2720,7 +2721,7 @@ p_chat_gem_request:
     call p_raw
     movq $1, %r14
 .Lcgr_temperature:
-    GET $0,.Lk_temperature,11
+    GET $0,temperature
     movq %rax, %r12
     testq %rax, %rax
     js .Lcgr_top
@@ -2733,7 +2734,7 @@ p_chat_gem_request:
     call p_raw
     movq $1, %r14
 .Lcgr_top:
-    GET $0,.Lk_top_p,5
+    GET $0,top_p
     movq %rax, %r12
     testq %rax, %rax
     js .Lcgr_stop
@@ -2746,7 +2747,7 @@ p_chat_gem_request:
     call p_raw
     movq $1, %r14
 .Lcgr_stop:
-    GET $0,.Lk_stop,4
+    GET $0,stop
     movq %rax, %r12
     testq %rax, %rax
     js .Lcgr_close
@@ -2789,7 +2790,7 @@ p_chat_res_response:
     gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lchat_response_keys,.Lcrrs_unsupported
-    GET $0,.Lk_choices,7
+    GET $0,choices
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lcrrs_invalid
@@ -2801,24 +2802,24 @@ p_chat_res_response:
     cmpq %r13, %rax
     jne .Lcrrs_unsupported
     CHECK %r12,.Lchat_choice_keys,.Lcrrs_unsupported
-    GET %r12,.Lk_message,7
+    GET %r12,message
     movq %rax, %r13
     CHECK %r13,.Lchat_msg_keys,.Lcrrs_unsupported
-    GET %r13,.Lk_role,4
-    EQ %rax,.Lstr_assistant,9
+    GET %r13,role
+    EQ %rax,.Lstr_assistant
     testq %rax, %rax
     jz .Lcrrs_unsupported
-    GET %r12,.Lk_finish,13
+    GET %r12,finish
     movq %rax, %r15
     movq $PROTO_RESPONSES, %rdi
     call p_response_header
-    EQ %r15,.Lstr_length,6
+    EQ %r15,.Lstr_length
     testq %rax, %rax
     jnz .Lcrrs_incomplete
-    EQ %r15,.Lstr_stop,4
+    EQ %r15,.Lstr_stop
     testq %rax, %rax
     jnz .Lcrrs_complete
-    EQ %r15,.Lstr_tool_calls,10
+    EQ %r15,.Lstr_tool_calls
     testq %rax, %rax
     jz .Lcrrs_unsupported
 .Lcrrs_complete:
@@ -2829,11 +2830,11 @@ p_chat_res_response:
 .Lcrrs_output:
     OUT ",\"output\":["
     xorq %r14, %r14
-    GET %r13,.Lk_content,7
+    GET %r13,content
     TAKE_KIND %rbx
     gas_je_any q, %rax, .Lcrrs_calls, $J_NULL, $-1
     OUT "{\"type\":\"message\",\"id\":"
-    GET $0,.Lk_id,2
+    GET $0,id
     movq %rax, %rdi
     call p_raw
     OUT ",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"annotations\":[],\"text\":"
@@ -2842,7 +2843,7 @@ p_chat_res_response:
     OUT "}]}"
     movq $1, %r14
 .Lcrrs_calls:
-    GET %r13,.Lk_tool_calls,10
+    GET %r13,tool_calls
     movq %rax, %rdi
     movq %r14, %rsi
     call p_chat_res_calls
@@ -2867,7 +2868,7 @@ p_chat_gem_response:
     subq $8, %rsp
     movq $0, p_g_count(%rip)
     CHECK $0,.Lchat_response_keys,.Lcgrs_unsupported
-    GET $0,.Lk_choices,7
+    GET $0,choices
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lcgrs_invalid
@@ -2879,11 +2880,11 @@ p_chat_gem_response:
     cmpq %r13, %rax
     jne .Lcgrs_unsupported
     CHECK %r12,.Lchat_choice_keys,.Lcgrs_unsupported
-    GET %r12,.Lk_message,7
+    GET %r12,message
     movq %rax, %r13
     CHECK %r13,.Lg_chat_msg_keys,.Lcgrs_unsupported
-    GET %r13,.Lk_role,4
-    EQ %rax,.Lstr_assistant,9
+    GET %r13,role
+    EQ %rax,.Lstr_assistant
     testq %rax, %rax
     jz .Lcgrs_unsupported
     movq $PROTO_GEMINI, %rdi
@@ -2892,18 +2893,18 @@ p_chat_gem_response:
     movq %r13, %rdi
     call p_chat_gem_parts
     OUT "},\"finishReason\":"
-    GET %r12,.Lk_finish,13
+    GET %r12,finish
     movq %rax, %r13
-    EQ %r13,.Lstr_stop,4
+    EQ %r13,.Lstr_stop
     testq %rax, %rax
     jnz .Lcgrs_stop
-    EQ %r13,.Lstr_tool_calls,10
+    EQ %r13,.Lstr_tool_calls
     testq %rax, %rax
     jnz .Lcgrs_stop
-    EQ %r13,.Lstr_length,6
+    EQ %r13,.Lstr_length
     testq %rax, %rax
     jnz .Lcgrs_length
-    EQ %r13,.Lstr_content_filter,14
+    EQ %r13,.Lstr_content_filter
     testq %rax, %rax
     jnz .Lcgrs_safety
     jmp .Lcgrs_unsupported
@@ -2936,17 +2937,17 @@ p_chat_ant_request:
     gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lchat_keys,.Lcar_unsupported
-    GET $0,.Lk_stream_options,14
+    GET $0,stream_options
     movq %rax, %r12
     testq %rax, %rax
     js .Lcar_n
     CHECK %r12,.Lstream_options_keys,.Lcar_unsupported
-    GET $0,.Lk_stream,6
+    GET $0,stream
     movq %rax, %rdi
     call p_kind
     cmpq $J_TRUE, %rax
     jne .Lcar_invalid
-    GET %r12,.Lk_include_usage,13
+    GET %r12,include_usage
     testq %rax, %rax
     js .Lcar_n
     movq %rax, %rdi
@@ -2956,7 +2957,7 @@ p_chat_ant_request:
     cmpq $J_FALSE, %rax
     jne .Lcar_invalid
 .Lcar_n:
-    GET $0,.Lk_n,1
+    GET $0,n
     testq %rax, %rax
     js .Lcar_model
     movq %rax, %rsi
@@ -2973,7 +2974,7 @@ p_chat_ant_request:
     call p_open_model
     testq %rax, %rax
     js .Lcar_done
-    GET $0,.Lk_messages,8
+    GET $0,messages
     movq %rax, %r12
     TAKE_KIND p_messages(%rip)
     cmpq $J_ARRAY, %rax
@@ -2986,19 +2987,19 @@ p_chat_ant_request:
     cmpq %r13, %r12
     jae .Lcar_system_end
     CHECK %r12,.Lchat_msg_keys,.Lcar_unsupported
-    GET %r12,.Lk_role,4
-    EQ %rax,.Lstr_system,6
+    GET %r12,role
+    EQ %rax,.Lstr_system
     testq %rax, %rax
     jz .Lcar_non_system
     testq %r15, %r15
     jnz .Lcar_unsupported
-    GET %r12,.Lk_tool_calls,10
+    GET %r12,tool_calls
     testq %rax, %rax
     jns .Lcar_unsupported
-    GET %r12,.Lk_tool_call_id,12
+    GET %r12,tool_call_id
     testq %rax, %rax
     jns .Lcar_unsupported
-    GET %r12,.Lk_content,7
+    GET %r12,content
     movq %rax, %rbx
     testq %rax, %rax
     js .Lcar_invalid
@@ -3037,27 +3038,27 @@ p_chat_ant_request:
 .Lcar_messages_loop:
     cmpq %r13, %r12
     jae .Lcar_messages_end
-    GET %r12,.Lk_role,4
+    GET %r12,role
     movq %rax, %r15
-    EQ %r15,.Lstr_system,6
+    EQ %r15,.Lstr_system
     testq %rax, %rax
     jnz .Lcar_message_next
     testq %r14, %r14
     jz .Lcar_role
     OUT ","
 .Lcar_role:
-    EQ %r15,.Lstr_user,4
+    EQ %r15,.Lstr_user
     testq %rax, %rax
     jnz .Lcar_user
-    EQ %r15,.Lstr_assistant,9
+    EQ %r15,.Lstr_assistant
     testq %rax, %rax
     jnz .Lcar_assistant
-    EQ %r15,.Lstr_tool,4
+    EQ %r15,.Lstr_tool
     testq %rax, %rax
     jnz .Lcar_tool
     jmp .Lcar_unsupported
 .Lcar_user:
-    GET %r12,.Lk_tool_calls,10
+    GET %r12,tool_calls
     testq %rax, %rax
     jns .Lcar_unsupported
     OUT "{\"role\":\"user\",\"content\":["
@@ -3065,34 +3066,34 @@ p_chat_ant_request:
 .Lcar_assistant:
     OUT "{\"role\":\"assistant\",\"content\":["
 .Lcar_plain_content:
-    GET %r12,.Lk_tool_call_id,12
+    GET %r12,tool_call_id
     testq %rax, %rax
     jns .Lcar_unsupported
-    GET %r12,.Lk_content,7
+    GET %r12,content
     movq %rax, %rdi
     movq $PROTO_ANTHROPIC, %rsi
     xorq %rdx, %rdx
     call p_content_inner
     movq %rax, %rbx
-    GET %r12,.Lk_tool_calls,10
+    GET %r12,tool_calls
     movq %rax, %rdi
     movq %rbx, %rsi
     call p_chat_calls
     OUT "]}"
     jmp .Lcar_message_emitted
 .Lcar_tool:
-    GET %r12,.Lk_tool_calls,10
+    GET %r12,tool_calls
     testq %rax, %rax
     jns .Lcar_unsupported
     OUT "{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":"
-    GET %r12,.Lk_tool_call_id,12
+    GET %r12,tool_call_id
     TAKE_KIND %rbx
     cmpq $J_STRING, %rax
     jne .Lcar_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"content\":"
-    GET %r12,.Lk_content,7
+    GET %r12,content
     testq %rax, %rax
     js .Lcar_invalid
     movq %rax, %rdi
@@ -3135,7 +3136,7 @@ p_ant_request:
     js .Lar_done
     OUT ",\"messages\":["
     xorq %r14, %r14
-    GET $0,.Lk_system,6
+    GET $0,system
     testq %rax, %rax
     js .Lar_messages
     movq %rax, %rbx
@@ -3147,7 +3148,7 @@ p_ant_request:
     OUT "}"
     movq $1, %r14
 .Lar_messages:
-    GET $0,.Lk_messages,8
+    GET $0,messages
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lar_invalid
@@ -3156,19 +3157,19 @@ p_ant_request:
     cmpq %r13, %r12
     jae .Lar_end
     CHECK %r12,.Lant_msg_keys,.Lar_unsupported
-    GET %r12,.Lk_role,4
+    GET %r12,role
     movq %rax, %r15
-    EQ %r15,.Lstr_user,4
+    EQ %r15,.Lstr_user
     testq %rax, %rax
     jnz .Lar_user
-    EQ %r15,.Lstr_assistant,9
+    EQ %r15,.Lstr_assistant
     testq %rax, %rax
     jz .Lar_unsupported
     movq $1, %rbp
     jmp .Lar_regular
 .Lar_user:
     xorq %rbp, %rbp
-    GET %r12,.Lk_content,7
+    GET %r12,content
     TAKE_KIND %rbx
     cmpq $J_ARRAY, %rax
     jne .Lar_regular
@@ -3177,8 +3178,8 @@ p_ant_request:
     leaq 1(%rbx), %rdi
     cmpq %rax, %rdi
     jae .Lar_regular
-    GET %rdi,.Lk_type,4
-    EQ %rax,.Lstr_tool_result,11
+    GET %rdi,type
+    EQ %rax,.Lstr_tool_result
     testq %rax, %rax
     jnz .Lar_tool_results
 .Lar_regular:
@@ -3190,7 +3191,7 @@ p_ant_request:
     movq %r15, %rdi
     call p_raw
     OUT ",\"content\":"
-    GET %r12,.Lk_content,7
+    GET %r12,content
     testq %rax, %rax
     js .Lar_invalid
     movq %rax, %rbx
@@ -3212,11 +3213,11 @@ p_ant_request:
     cmpq %r15, %rbx
     jae .Lar_next
     CHECK %rbx,.Ltoolresult_keys,.Lar_unsupported
-    GET %rbx,.Lk_type,4
-    EQ %rax,.Lstr_tool_result,11
+    GET %rbx,type
+    EQ %rax,.Lstr_tool_result
     testq %rax, %rax
     jz .Lar_unsupported
-    GET %rbx,.Lk_is_error,8
+    GET %rbx,is_error
     testq %rax, %rax
     js .Lar_result_open
     movq %rax, %rdi
@@ -3229,14 +3230,14 @@ p_ant_request:
     OUT ","
 .Lar_result_body:
     OUT "{\"role\":\"tool\",\"tool_call_id\":"
-    GET %rbx,.Lk_tool_use_id,11
+    GET %rbx,tool_use_id
     TAKE_KIND %rbp
     cmpq $J_STRING, %rax
     jne .Lar_invalid
     movq %rbp, %rdi
     call p_raw
     OUT ",\"content\":"
-    GET %rbx,.Lk_content,7
+    GET %rbx,content
     movq %rax, %rdi
     movq $PROTO_OPENAI, %rsi
     xorq %rdx, %rdx
@@ -3271,32 +3272,32 @@ p_ant_response:
     gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lant_response_keys,.Lars_unsupported
-    GET $0,.Lk_role,4
-    EQ %rax,.Lstr_assistant,9
+    GET $0,role
+    EQ %rax,.Lstr_assistant
     testq %rax, %rax
     jz .Lars_unsupported
     movq $PROTO_OPENAI, %rdi
     call p_response_header
     OUT ",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":"
-    GET $0,.Lk_content,7
+    GET $0,content
     movq %rax, %r12
     movq %rax, %rdi
     call p_join_text
     movq %r12, %rdi
     call p_ant_calls
     OUT "},\"finish_reason\":"
-    GET $0,.Lk_stop_reason,11
+    GET $0,stop_reason
     movq %rax, %r12
-    EQ %r12,.Lstr_end_turn,8
+    EQ %r12,.Lstr_end_turn
     testq %rax, %rax
     jnz .Lars_stop
-    EQ %r12,.Lstr_stop_sequence,13
+    EQ %r12,.Lstr_stop_sequence
     testq %rax, %rax
     jnz .Lars_stop
-    EQ %r12,.Lstr_max_tokens,10
+    EQ %r12,.Lstr_max_tokens
     testq %rax, %rax
     jnz .Lars_length
-    EQ %r12,.Lstr_tool_use,8
+    EQ %r12,.Lstr_tool_use
     testq %rax, %rax
     jnz .Lars_tool
     jmp .Lars_unsupported
@@ -3326,7 +3327,7 @@ p_chat_ant_response:
     gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lchat_response_keys,.Lcars_unsupported
-    GET $0,.Lk_choices,7
+    GET $0,choices
     TAKE_KIND %r12
     cmpq $J_ARRAY, %rax
     jne .Lcars_invalid
@@ -3338,36 +3339,36 @@ p_chat_ant_response:
     cmpq %r13, %rax
     jne .Lcars_unsupported
     CHECK %r12,.Lchat_choice_keys,.Lcars_unsupported
-    GET %r12,.Lk_message,7
+    GET %r12,message
     movq %rax, %r13
     CHECK %r13,.Lchat_msg_keys,.Lcars_unsupported
-    GET %r13,.Lk_role,4
-    EQ %rax,.Lstr_assistant,9
+    GET %r13,role
+    EQ %rax,.Lstr_assistant
     testq %rax, %rax
     jz .Lcars_unsupported
     movq $PROTO_ANTHROPIC, %rdi
     call p_response_header
     OUT ",\"content\":["
-    GET %r13,.Lk_content,7
+    GET %r13,content
     movq %rax, %rdi
     movq $PROTO_ANTHROPIC, %rsi
     xorq %rdx, %rdx
     call p_content_inner
     movq %rax, %r14
-    GET %r13,.Lk_tool_calls,10
+    GET %r13,tool_calls
     movq %rax, %rdi
     movq %r14, %rsi
     call p_chat_calls
     OUT "],\"stop_sequence\":null,\"stop_reason\":"
-    GET %r12,.Lk_finish,13
+    GET %r12,finish
     movq %rax, %r12
-    EQ %r12,.Lstr_stop,4
+    EQ %r12,.Lstr_stop
     testq %rax, %rax
     jnz .Lcars_stop
-    EQ %r12,.Lstr_length,6
+    EQ %r12,.Lstr_length
     testq %rax, %rax
     jnz .Lcars_length
-    EQ %r12,.Lstr_tool_calls,10
+    EQ %r12,.Lstr_tool_calls
     testq %rax, %rax
     jnz .Lcars_tool
     jmp .Lcars_unsupported
