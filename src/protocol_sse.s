@@ -379,6 +379,14 @@ sc_text:
     ret
 .size sc_text, .-sc_text
 
+.macro sc_branch_string literal, target, branch=jnz
+    movq %rbx, %rdi
+    leaq \literal(%rip), %rsi
+    call sc_equal_string
+    testq %rax, %rax
+    \branch \target
+.endm
+
 # Reject non-null delta fields whose semantics cannot be represented.
 .type sc_check_delta, @function
 sc_check_delta:
@@ -401,21 +409,9 @@ sc_check_delta:
     movq JT_NEXT(%rax), %r13
     cmpq $J_NULL, JT_KIND(%rax)
     je .SCdelta_next
-    movq %rbx, %rdi
-    leaq sc_key_role(%rip), %rsi
-    call sc_equal_string
-    testq %rax, %rax
-    jnz .SCdelta_next
-    movq %rbx, %rdi
-    leaq sc_key_content(%rip), %rsi
-    call sc_equal_string
-    testq %rax, %rax
-    jnz .SCdelta_next
-    movq %rbx, %rdi
-    leaq sc_key_tool_calls(%rip), %rsi
-    call sc_equal_string
-    testq %rax, %rax
-    jz .SCdelta_unsupported
+    sc_branch_string sc_key_role, .SCdelta_next
+    sc_branch_string sc_key_content, .SCdelta_next
+    sc_branch_string sc_key_tool_calls, .SCdelta_unsupported, jz
 .SCdelta_next:
     movq %r13, %rbx
     jmp .SCdelta_key
@@ -440,26 +436,10 @@ sc_finish_reason:
     call sc_token
     cmpq $J_NULL, JT_KIND(%rax)
     je .SCreason_ok
-    movq %rbx, %rdi
-    leaq sc_stop(%rip), %rsi
-    call sc_equal_string
-    testq %rax, %rax
-    jnz .SCreason_stop
-    movq %rbx, %rdi
-    leaq sc_key_tool_calls(%rip), %rsi
-    call sc_equal_string
-    testq %rax, %rax
-    jnz .SCreason_tool
-    movq %rbx, %rdi
-    leaq sc_length(%rip), %rsi
-    call sc_equal_string
-    testq %rax, %rax
-    jnz .SCreason_length
-    movq %rbx, %rdi
-    leaq sc_content_filter(%rip), %rsi
-    call sc_equal_string
-    testq %rax, %rax
-    jnz .SCreason_refusal
+    sc_branch_string sc_stop, .SCreason_stop
+    sc_branch_string sc_key_tool_calls, .SCreason_tool
+    sc_branch_string sc_length, .SCreason_length
+    sc_branch_string sc_content_filter, .SCreason_refusal
     movq $-95, %rax
     popq %rbx
     ret

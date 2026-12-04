@@ -260,14 +260,9 @@ h_headers:
     movq %rcx, 0(%rsp)
     xorl %r15d, %r15d
     movq $-1, h_cl(%rip)
-    movq $0, h_te(%rip)
-    movq $0, h_type(%rip)
-    movq $0, h_auth(%rip)
-    movq $0, h_auth_len(%rip)
-    movq $0, h_expect(%rip)
-    movq $0, h_upgrade(%rip)
-    movq $0, h_connection(%rip)
-    movq $0, h_host(%rip)
+    .irp field, te, type, auth, auth_len, expect, upgrade, connection, host
+        movq $0, h_\field(%rip)
+    .endr
 .Hheaders_line:
     movq %r12, %rdi
     movq %r13, %rsi
@@ -656,10 +651,9 @@ http_receive:
     rep stosq
     movq %r12, RQ_CLIENT(%r13)
     movq %r12, h_read_fd(%rip)
-    movq $0, h_read_pos(%rip)
-    movq $0, h_read_len(%rip)
-    movq $0, h_ws_early_len(%rip)
-    movq $0, h_io_errno(%rip)
+    .irp field, read_pos, read_len, ws_early_len, io_errno
+        movq $0, h_\field(%rip)
+    .endr
     movq %r12, %rdi
     call h_timeout
     testq %rax, %rax

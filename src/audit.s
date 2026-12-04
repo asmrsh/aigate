@@ -1,5 +1,19 @@
 .include "include/asm.inc"
 .include "include/aigate.inc"
+
+.macro audit_literal name
+    leaq audit_\name(%rip), %rsi
+    call audit_z
+    movq %rax, %r12
+.endm
+
+.macro audit_uint field
+    movq AC_\field(%rbx), %rdi
+    movq %r12, %rsi
+    call a_utoa
+    addq %rax, %r12
+.endm
+
 .section .text
 .globl audit_request
 .type audit_request,@function
@@ -11,23 +25,11 @@ audit_request:
     movq %rsi, %r13
     movq %rdx, %r14
     leaq audit_buffer(%rip), %r12
-    leaq audit_start(%rip), %rsi
-    call audit_z
-    movq %rax, %r12
-    movq AC_REQUEST_ID(%rbx), %rdi
-    movq %r12, %rsi
-    call a_utoa
-    addq %rax, %r12
-    leaq audit_key(%rip), %rsi
-    call audit_z
-    movq %rax, %r12
-    movq AC_KEY_ID(%rbx), %rdi
-    movq %r12, %rsi
-    call a_utoa
-    addq %rax, %r12
-    leaq audit_model(%rip), %rsi
-    call audit_z
-    movq %rax, %r12
+    audit_literal start
+    audit_uint REQUEST_ID
+    audit_literal key
+    audit_uint KEY_ID
+    audit_literal model
     movq %r13, %rdi
     call a_strlen
     movq %rax, %rsi
@@ -40,44 +42,23 @@ audit_request:
     addq %rax, %r12
     jmp .Laudit_after_model
 .Laudit_bad_model:
-    leaq audit_null(%rip), %rsi
-    call audit_z
-    movq %rax, %r12
+    audit_literal null
 .Laudit_after_model:
-    leaq audit_provider(%rip), %rsi
-    call audit_z
-    movq %rax, %r12
-    movq AC_PROVIDER(%rbx), %rdi
-    movq %r12, %rsi
-    call a_utoa
-    addq %rax, %r12
-    leaq audit_status(%rip), %rsi
-    call audit_z
-    movq %rax, %r12
-    movq AC_STATUS(%rbx), %rdi
-    movq %r12, %rsi
-    call a_utoa
-    addq %rax, %r12
-    leaq audit_cost(%rip), %rsi
-    call audit_z
-    movq %rax, %r12
+    audit_literal provider
+    audit_uint PROVIDER
+    audit_literal status
+    audit_uint STATUS
+    audit_literal cost
     testq %r14, %r14
     js .Laudit_unknown
     cmpq $0, AC_USAGE_KNOWN(%rbx)
     je .Laudit_unknown
-    movq AC_COST(%rbx), %rdi
-    movq %r12, %rsi
-    call a_utoa
-    addq %rax, %r12
+    audit_uint COST
     jmp .Laudit_result
 .Laudit_unknown:
-    leaq audit_null(%rip), %rsi
-    call audit_z
-    movq %rax, %r12
+    audit_literal null
 .Laudit_result:
-    leaq audit_result_key(%rip), %rsi
-    call audit_z
-    movq %rax, %r12
+    audit_literal result_key
     leaq audit_settled(%rip), %rsi
     testq %r14, %r14
     js .Laudit_error
