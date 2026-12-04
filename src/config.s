@@ -139,10 +139,7 @@ config_line:
     call a_ipv4
     testq %rax, %rax
     js .Lline_bad
-    movq 16(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lline_bad
+    a_require_u64 16(%r13), .Lline_bad
     testq %rax, %rax
     je .Lline_bad
     cmpq $65535, %rax
@@ -182,10 +179,7 @@ config_line:
 .Lline_workers:
     cmpq $2, %r12
     jne .Lline_bad
-    movq 8(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lline_bad
+    a_require_u64 8(%r13), .Lline_bad
     cmpq $1, %rax
     jb .Lline_bad
     cmpq $64, %rax
@@ -195,10 +189,7 @@ config_line:
 .Lline_timeout:
     cmpq $2, %r12
     jne .Lline_bad
-    movq 8(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lline_bad
+    a_require_u64 8(%r13), .Lline_bad
     cmpq $1, %rax
     jb .Lline_bad
     cmpq $3600, %rax
@@ -236,10 +227,7 @@ config_line:
     call a_ipv4
     testq %rax, %rax
     js .Lline_bad
-    movq 32(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lline_bad
+    a_require_u64 32(%r13), .Lline_bad
     testq %rax, %rax
     je .Lline_bad
     cmpq $65535, %rax
@@ -334,10 +322,7 @@ config_line:
     leaq UP_RATES(%rbx), %r14
     movl $2, %r15d
 .Lline_price_loop:
-    movq (%r13,%r15,8), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lline_bad
+    a_require_u64 "(%r13,%r15,8)", .Lline_bad
     testq %rax, %rax
     js .Lline_bad
     movq %rax, (%r14)
@@ -376,10 +361,7 @@ config_line:
     leaq MD_RATES(%rbx), %r14
     movl $4, %r15d
 .Lline_model_rates:
-    movq (%r13,%r15,8), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lline_bad
+    a_require_u64 "(%r13,%r15,8)", .Lline_bad
     testq %rax, %rax
     js .Lline_bad
     movq %rax, (%r14)

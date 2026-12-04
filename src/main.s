@@ -88,26 +88,17 @@ _start:
     jb .Lmain_bad_args
     cmpq $8, %r12
     ja .Lmain_bad_args
-    movq 40(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lmain_bad_args
+    a_require_u64 40(%r13), .Lmain_bad_args
     movq %rax, %r14
     xorl %r15d, %r15d
     xorl %ebx, %ebx
     cmpq $7, %r12
     jb .Lmain_create_do
-    movq 48(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lmain_bad_args
+    a_require_u64 48(%r13), .Lmain_bad_args
     movq %rax, %r15
     cmpq $8, %r12
     jb .Lmain_create_do
-    movq 56(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lmain_bad_args
+    a_require_u64 56(%r13), .Lmain_bad_args
     movq %rax, %rbx
 .Lmain_create_do:
     movq 32(%r13), %rdi
@@ -135,25 +126,16 @@ _start:
 .Lmain_revoke:
     cmpq $5, %r12
     jne .Lmain_bad_args
-    movq 32(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lmain_bad_args
+    a_require_u64 32(%r13), .Lmain_bad_args
     movq %rax, %rdi
     call store_key_revoke
     jmp .Lmain_mutation_result
 .Lmain_credit:
     cmpq $6, %r12
     jne .Lmain_bad_args
-    movq 32(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lmain_bad_args
+    a_require_u64 32(%r13), .Lmain_bad_args
     movq %rax, %r14
-    movq 40(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lmain_bad_args
+    a_require_u64 40(%r13), .Lmain_bad_args
     movq %rax, %rsi
     movq %r14, %rdi
     call store_credit
@@ -161,15 +143,9 @@ _start:
 .Lmain_permissions:
     cmpq $6, %r12
     jne .Lmain_bad_args
-    movq 32(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lmain_bad_args
+    a_require_u64 32(%r13), .Lmain_bad_args
     movq %rax, %r14
-    movq 40(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lmain_bad_args
+    a_require_u64 40(%r13), .Lmain_bad_args
     movq %rax, %rsi
     movq %r14, %rdi
     call store_set_permissions
@@ -177,10 +153,7 @@ _start:
 .Lmain_models:
     cmpq $6, %r12
     jne .Lmain_bad_args
-    movq 32(%r13), %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lmain_bad_args
+    a_require_u64 32(%r13), .Lmain_bad_args
     movq %rax, %rdi
     movq 40(%r13), %rsi
     call store_set_models

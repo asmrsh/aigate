@@ -367,10 +367,7 @@ h_headers:
 .Hheader_cl:
     cmpq $-1, h_cl(%rip)
     jne .Hheaders_bad
-    movq %rbx, %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jnz .Hheaders_bad
+    a_require_u64 %rbx, .Hheaders_bad
     testq %rax, %rax
     js .Hheaders_bad
     movq %rax, h_cl(%rip)

@@ -32,18 +32,14 @@ a_iequal:
 .Liequal_loop:
     movzbl (%rdi,%rcx), %eax
     movzbl (%rsi,%rcx), %edx
-    cmpb $65, %al
-    jb .Liequal_a
-    cmpb $90, %al
-    ja .Liequal_a
-    addb $32, %al
-.Liequal_a:
-    cmpb $65, %dl
-    jb .Liequal_b
-    cmpb $90, %dl
-    ja .Liequal_b
-    addb $32, %dl
-.Liequal_b:
+    .irp byte, %al, %dl
+        cmpb $'A', \byte
+        jb 1f
+        cmpb $'Z', \byte
+        ja 1f
+        addb $32, \byte
+1:
+    .endr
     cmpb %dl, %al
     jne .Lequal_no
     testb %al, %al

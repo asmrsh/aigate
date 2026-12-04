@@ -19,6 +19,14 @@
     a_eq_literal \token, \result
 .endm
 
+# Parse a strict unsigned decimal into %rax, or branch on %rdx's error status.
+.macro a_require_u64 source, failure
+    movq \source, %rdi
+    call a_u64
+    testq %rdx, %rdx
+    jne \failure
+.endm
+
 # Call with a value, a RIP-relative address and an immediate length.
 .macro a_call_label target, value, label, length, length_reg=%rdx
     movq \value, %rdi

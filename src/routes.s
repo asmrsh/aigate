@@ -633,10 +633,7 @@ gateway_handle:
 .Lroute_admin_id_end:
     movb $0, (%r15)
     incq %r15
-    movq %r14, %rdi
-    call a_u64
-    testq %rdx, %rdx
-    jne .Lroute_badrequest
+    a_require_u64 %r14, .Lroute_badrequest
     movq %rax, %r14
     a_eq_arg RQ_METHOD(%rbx), method_post
     je .Lroute_method
