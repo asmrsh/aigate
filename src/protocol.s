@@ -192,8 +192,7 @@ usage_extract:
     movq JT_KIND(%rbx,%rax), %rax
     cmpq $J_NULL, %rax
     je .Lusage_none
-    cmpq $J_OBJECT, %rax
-    jne .Lusage_invalid
+    p_expect_kind OBJECT, .Lusage_invalid
     gas_je_cases q, %rbp, $PROTO_GEMINI, .Lusage_gemini, $PROTO_ANTHROPIC, .Lusage_anthropic
     cmpq $PROTO_RESPONSES, %rbp
     je .Lusage_responses
@@ -239,8 +238,7 @@ usage_extract:
     call p_kind
     cmpq $J_NULL, %rax
     je .Lusage_reasoning_details
-    cmpq $J_OBJECT, %rax
-    jne .Lusage_invalid
+    p_expect_kind OBJECT, .Lusage_invalid
     GET_NUMBER %r12, cached
     gas_test_js q, %rdx, .Lusage_invalid
     jz .Lusage_reasoning_details
@@ -252,8 +250,7 @@ usage_extract:
     call p_kind
     cmpq $J_NULL, %rax
     je .Lusage_commit
-    cmpq $J_OBJECT, %rax
-    jne .Lusage_invalid
+    p_expect_kind OBJECT, .Lusage_invalid
     GET_NUMBER %r13, reasoning
     gas_test_js q, %rdx, .Lusage_invalid
     jz .Lusage_commit
@@ -597,8 +594,7 @@ p_convert:
     call p_kind
     cmpq $J_FALSE, %rax
     je .Lconvert_dispatch
-    cmpq $J_TRUE, %rax
-    jne .Lconvert_invalid
+    p_expect_kind TRUE, .Lconvert_invalid
     cmpq $PROTO_OPENAI, %r15
     jne .Lconvert_ant_stream
     cmpq $PROTO_ANTHROPIC, %r14
@@ -702,7 +698,7 @@ p_open_model:
     pushq %rbx
     GET $0,model
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
+    cmpq $J_STRING, %rax     # Keep the error branch visible to ASFF's stack analysis.
     jne .Lmodel_invalid
     OUT "{\"model\":"
     movq %rbx, %rdi
@@ -735,8 +731,7 @@ p_content_inner:
     gas_je_any q, %rax, .Lcontent_done, $J_NULL, $-1
     cmpq $J_STRING, %rax
     je .Lcontent_string
-    cmpq $J_ARRAY, %rax
-    jne .Lcontent_invalid
+    p_expect_kind ARRAY, .Lcontent_invalid
     INIT_ITEMS %r12, %r13
 .Lcontent_loop:
     cmpq %r13, %r12
@@ -774,8 +769,7 @@ p_content_inner:
     GET %r12,annotations
     gas_test_js q, %rax, .Lcontent_logprobs
     TAKE_KIND %rbx
-    cmpq $J_ARRAY, %rax
-    jne .Lcontent_unsupported
+    p_expect_kind ARRAY, .Lcontent_unsupported
     movq %rbx, %rdi
     call p_next
     incq %rbx
@@ -785,8 +779,7 @@ p_content_inner:
     GET %r12,logprobs
     gas_test_js q, %rax, .Lcontent_text_value
     TAKE_KIND %rbx
-    cmpq $J_ARRAY, %rax
-    jne .Lcontent_unsupported
+    p_expect_kind ARRAY, .Lcontent_unsupported
     movq %rbx, %rdi
     call p_next
     incq %rbx
@@ -795,8 +788,7 @@ p_content_inner:
 .Lcontent_text_value:
     GET %r12,text
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lcontent_invalid
+    p_expect_kind STRING, .Lcontent_invalid
     gas_test_jz q, %r14, .Lcontent_text_emit
     OUT ","
 .Lcontent_text_emit:
@@ -1006,8 +998,7 @@ p_image_block:
     OUT "{\"type\":\"image_url\",\"image_url\":{\"url\":"
     GET %r13,url
     TAKE_KIND %r14
-    cmpq $J_STRING, %rax
-    jne .Limage_invalid
+    p_expect_kind STRING, .Limage_invalid
     movq %r14, %rdi
     call p_raw
     OUT "}}"
@@ -1019,8 +1010,7 @@ p_image_block:
     CHECK %r13,.Limageurl_keys,.Limage_unsupported
     GET %r13,url
     TAKE_KIND %r14
-    cmpq $J_STRING, %rax
-    jne .Limage_invalid
+    p_expect_kind STRING, .Limage_invalid
     OUT "{\"type\":\"input_image\",\"image_url\":"
     movq %r14, %rdi
     call p_raw
@@ -1037,8 +1027,7 @@ p_image_block:
     CHECK %r12,.Lres_image_keys,.Limage_unsupported
     GET %r12,image_url
     TAKE_KIND %r14
-    cmpq $J_STRING, %rax
-    jne .Limage_invalid
+    p_expect_kind STRING, .Limage_invalid
     OUT "{\"type\":\"image_url\",\"image_url\":{\"url\":"
     movq %r14, %rdi
     call p_raw
@@ -1153,8 +1142,7 @@ p_request_options:
     OUT "]"
     jmp .Loptions_done
 .Loptions_stop_array:
-    cmpq $J_ARRAY, %rax
-    jne .Loptions_invalid
+    p_expect_kind ARRAY, .Loptions_invalid
     movq %r12, %rdi
     call p_raw
     jmp .Loptions_done
@@ -1228,8 +1216,7 @@ p_tool_definitions:
 .Ldefs_name:
     GET %r15,name
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Ldefs_invalid
+    p_expect_kind STRING, .Ldefs_invalid
     movq %rbx, %rdi
     call p_raw
     GET %r15,description
@@ -1245,8 +1232,7 @@ p_tool_definitions:
     GET %r15,schema
 .Ldefs_schema_found:
     TAKE_KIND %rbx
-    cmpq $J_OBJECT, %rax
-    jne .Ldefs_invalid
+    p_expect_kind OBJECT, .Ldefs_invalid
     gas_je_cases q, %rbp, $PROTO_OPENAI, .Ldefs_chat_schema, $PROTO_RESPONSES, .Ldefs_res_schema
     jmp .Ldefs_ant_schema
 .Ldefs_chat_schema:
@@ -1369,15 +1355,13 @@ p_chat_calls:
     OUT "{\"type\":\"tool_use\",\"id\":"
     GET %r12,id
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lcalls_invalid
+    p_expect_kind STRING, .Lcalls_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"name\":"
     GET %r15,name
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lcalls_invalid
+    p_expect_kind STRING, .Lcalls_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"input\":"
@@ -1426,22 +1410,19 @@ p_ant_calls:
     OUT "{\"type\":\"function\",\"id\":"
     GET %r12,id
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lacalls_invalid
+    p_expect_kind STRING, .Lacalls_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"function\":{\"name\":"
     GET %r12,name
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lacalls_invalid
+    p_expect_kind STRING, .Lacalls_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"arguments\":"
     GET %r12,input_arg
     TAKE_KIND %rbx
-    cmpq $J_OBJECT, %rax
-    jne .Lacalls_invalid
+    p_expect_kind OBJECT, .Lacalls_invalid
     movq %rbx, %rdi
     call p_quoted_raw
     OUT "}}"
@@ -1507,8 +1488,7 @@ p_chat_res_calls:
     OUT ",\"arguments\":"
     GET %r15,arguments
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lrcalls_invalid
+    p_expect_kind STRING, .Lrcalls_invalid
     movq %rbx, %rdi
     call p_raw
     OUT "}"
@@ -1536,22 +1516,19 @@ p_res_chat_call:
     OUT "{\"type\":\"function\",\"id\":"
     GET %r12,call_id
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lrcc_invalid
+    p_expect_kind STRING, .Lrcc_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"function\":{\"name\":"
     GET %r12,name
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lrcc_invalid
+    p_expect_kind STRING, .Lrcc_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"arguments\":"
     GET %r12,arguments
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lrcc_invalid
+    p_expect_kind STRING, .Lrcc_invalid
     movq %rbx, %rdi
     call p_raw
     OUT "}}"
@@ -1583,8 +1560,7 @@ p_join_text:
     xorq %r14, %r14
     call p_kind
     gas_je_cases q, %rax, $J_STRING, .Ljoin_string, $J_NULL, .Ljoin_encode
-    cmpq $J_ARRAY, %rax
-    jne .Ljoin_invalid
+    p_expect_kind ARRAY, .Ljoin_invalid
     INIT_ITEMS %r12, %r13
 .Ljoin_loop:
     cmpq %r13, %r12
@@ -1602,8 +1578,7 @@ p_join_text:
     GET %r12,annotations
     gas_test_js q, %rax, .Ljoin_logprobs
     TAKE_KIND %rbx
-    cmpq $J_ARRAY, %rax
-    jne .Ljoin_unsupported
+    p_expect_kind ARRAY, .Ljoin_unsupported
     movq %rbx, %rdi
     call p_next
     incq %rbx
@@ -1613,8 +1588,7 @@ p_join_text:
     GET %r12,logprobs
     gas_test_js q, %rax, .Ljoin_text_value
     TAKE_KIND %rbx
-    cmpq $J_ARRAY, %rax
-    jne .Ljoin_unsupported
+    p_expect_kind ARRAY, .Ljoin_unsupported
     movq %rbx, %rdi
     call p_next
     incq %rbx
@@ -1794,8 +1768,7 @@ p_response_header:
     GET $0,response_id
 .Lrheader_id_found:
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lrheader_invalid
+    p_expect_kind STRING, .Lrheader_invalid
     cmpq $PROTO_GEMINI, %rbp
     je .Lrheader_gem_id
     OUT "{\"id\":"
@@ -1818,8 +1791,7 @@ p_response_header:
     GET $0,model_version
 .Lrheader_model_found:
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lrheader_invalid
+    p_expect_kind STRING, .Lrheader_invalid
     movq %rbx, %rdi
     call p_raw
     gas_je_cases q, %rbp, $PROTO_GEMINI, .Lrheader_done, $PROTO_RESPONSES, .Lrheader_res
@@ -1873,8 +1845,7 @@ p_res_request:
     TAKE_KIND %r12
     cmpq $J_STRING, %rax
     je .Lrr_string
-    cmpq $J_ARRAY, %rax
-    jne .Lrr_invalid
+    p_expect_kind ARRAY, .Lrr_invalid
     INIT_ITEMS %r12, %r13
 .Lrr_loop:
     cmpq %r13, %r12
@@ -1897,8 +1868,7 @@ p_res_request:
     OUT "{\"role\":"
     GET %r12,role
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lrr_invalid
+    p_expect_kind STRING, .Lrr_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"content\":"
@@ -1980,16 +1950,14 @@ p_gem_request:
 .Lgr_messages:
     GET $0,contents
     TAKE_KIND %r12
-    cmpq $J_ARRAY, %rax
-    jne .Lgr_invalid
+    p_expect_kind ARRAY, .Lgr_invalid
     INIT_ITEMS %r12, %r13
 .Lgr_loop:
     cmpq %r13, %r12
     jae .Lgr_end
     GET %r12,parts
     TAKE_KIND %rbx
-    cmpq $J_ARRAY, %rax
-    jne .Lgr_invalid
+    p_expect_kind ARRAY, .Lgr_invalid
     leaq 1(%rbx), %rdi
     GET %rdi,g_result
     gas_test_js q, %rax, .Lgr_plain_message
@@ -2084,8 +2052,7 @@ p_res_response:
     GET $0,output_arg
     movq %rax, %r12
     TAKE_KIND p_messages(%rip)
-    cmpq $J_ARRAY, %rax
-    jne .Lrrs_invalid
+    p_expect_kind ARRAY, .Lrrs_invalid
     INIT_ITEMS %r12, %r13
     movq $-1, %r15
 .Lrrs_scan:
@@ -2183,8 +2150,7 @@ p_gem_response:
     CHECK $0,.Lgem_response_keys,.Lgrs_unsupported
     GET $0,candidates
     TAKE_KIND %r12
-    cmpq $J_ARRAY, %rax
-    jne .Lgrs_invalid
+    p_expect_kind ARRAY, .Lgrs_invalid
     INIT_ITEMS %r12, %r13
     cmpq %r13, %r12
     jae .Lgrs_invalid
@@ -2258,8 +2224,7 @@ p_chat_res_request:
     gas_test_js q, %rax, .Lcrr_done
     GET $0,messages
     TAKE_KIND %r12
-    cmpq $J_ARRAY, %rax
-    jne .Lcrr_invalid
+    p_expect_kind ARRAY, .Lcrr_invalid
     INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     OUT ",\"input\":["
@@ -2362,8 +2327,7 @@ p_chat_gem_request:
     GET $0,messages
     movq %rax, %r12
     TAKE_KIND p_messages(%rip)
-    cmpq $J_ARRAY, %rax
-    jne .Lcgr_invalid
+    p_expect_kind ARRAY, .Lcgr_invalid
     INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     xorq %r15, %r15
@@ -2388,8 +2352,7 @@ p_chat_gem_request:
     GET %r12,content
     TAKE_KIND %rbx
     gas_je_any q, %rax, .Lcgr_invalid, $J_NULL, $-1
-    cmpq $J_ARRAY, %rax
-    jne .Lcgr_system_nonempty
+    p_expect_kind ARRAY, .Lcgr_system_nonempty
     movq %rbx, %rdi
     call p_next
     leaq 1(%rbx), %rdx
@@ -2524,8 +2487,7 @@ p_chat_gem_request:
     OUT "]"
     jmp .Lcgr_close
 .Lcgr_stop_array:
-    cmpq $J_ARRAY, %rax
-    jne .Lcgr_invalid
+    p_expect_kind ARRAY, .Lcgr_invalid
     movq %r12, %rdi
     call p_raw
 .Lcgr_close:
@@ -2550,8 +2512,7 @@ p_chat_res_response:
     CHECK $0,.Lchat_response_keys,.Lcrrs_unsupported
     GET $0,choices
     TAKE_KIND %r12
-    cmpq $J_ARRAY, %rax
-    jne .Lcrrs_invalid
+    p_expect_kind ARRAY, .Lcrrs_invalid
     INIT_ITEMS %r12, %r13
     cmpq %r13, %r12
     jae .Lcrrs_invalid
@@ -2624,8 +2585,7 @@ p_chat_gem_response:
     CHECK $0,.Lchat_response_keys,.Lcgrs_unsupported
     GET $0,choices
     TAKE_KIND %r12
-    cmpq $J_ARRAY, %rax
-    jne .Lcgrs_invalid
+    p_expect_kind ARRAY, .Lcgrs_invalid
     INIT_ITEMS %r12, %r13
     cmpq %r13, %r12
     jae .Lcgrs_invalid
@@ -2699,8 +2659,7 @@ p_chat_ant_request:
     call p_kind
     cmpq $J_TRUE, %rax
     je .Lcar_n
-    cmpq $J_FALSE, %rax
-    jne .Lcar_invalid
+    p_expect_kind FALSE, .Lcar_invalid
 .Lcar_n:
     GET $0,n
     gas_test_js q, %rax, .Lcar_model
@@ -2719,8 +2678,7 @@ p_chat_ant_request:
     GET $0,messages
     movq %rax, %r12
     TAKE_KIND p_messages(%rip)
-    cmpq $J_ARRAY, %rax
-    jne .Lcar_invalid
+    p_expect_kind ARRAY, .Lcar_invalid
     INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     xorq %r15, %r15
@@ -2746,8 +2704,7 @@ p_chat_ant_request:
     call p_kind
     cmpq $J_NULL, %rax
     je .Lcar_invalid
-    cmpq $J_ARRAY, %rax
-    jne .Lcar_system_nonempty
+    p_expect_kind ARRAY, .Lcar_system_nonempty
     movq %rbx, %rdi
     call p_next
     leaq 1(%rbx), %rdx
@@ -2821,8 +2778,7 @@ p_chat_ant_request:
     OUT "{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":"
     GET %r12,tool_call_id
     TAKE_KIND %rbx
-    cmpq $J_STRING, %rax
-    jne .Lcar_invalid
+    p_expect_kind STRING, .Lcar_invalid
     movq %rbx, %rdi
     call p_raw
     OUT ",\"content\":"
@@ -2879,8 +2835,7 @@ p_ant_request:
 .Lar_messages:
     GET $0,messages
     TAKE_KIND %r12
-    cmpq $J_ARRAY, %rax
-    jne .Lar_invalid
+    p_expect_kind ARRAY, .Lar_invalid
     INIT_ITEMS %r12, %r13
 .Lar_loop:
     cmpq %r13, %r12
@@ -2898,8 +2853,7 @@ p_ant_request:
     xorq %rbp, %rbp
     GET %r12,content
     TAKE_KIND %rbx
-    cmpq $J_ARRAY, %rax
-    jne .Lar_regular
+    p_expect_kind ARRAY, .Lar_regular
     movq %rbx, %rdi
     call p_next
     leaq 1(%rbx), %rdi
@@ -2950,8 +2904,7 @@ p_ant_request:
     OUT "{\"role\":\"tool\",\"tool_call_id\":"
     GET %rbx,tool_use_id
     TAKE_KIND %rbp
-    cmpq $J_STRING, %rax
-    jne .Lar_invalid
+    p_expect_kind STRING, .Lar_invalid
     movq %rbp, %rdi
     call p_raw
     OUT ",\"content\":"
@@ -3042,8 +2995,7 @@ p_chat_ant_response:
     CHECK $0,.Lchat_response_keys,.Lcars_unsupported
     GET $0,choices
     TAKE_KIND %r12
-    cmpq $J_ARRAY, %rax
-    jne .Lcars_invalid
+    p_expect_kind ARRAY, .Lcars_invalid
     INIT_ITEMS %r12, %r13
     cmpq %r13, %r12
     jae .Lcars_invalid
