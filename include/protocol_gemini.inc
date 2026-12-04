@@ -1,5 +1,6 @@
 .ifndef AIGATE_PROTOCOL_GEMINI_INC
 .set AIGATE_PROTOCOL_GEMINI_INC, 1
+.include "gas-macros/branch.inc"
 # Gemini conversion helpers. Included after the shared builders in protocol.s.
 # All symbols remain private to the same assembly translation unit.
 .section .text
@@ -508,10 +509,7 @@ p_g_schema_walk:
     call p_kind
     cmpq $J_OBJECT, %rax
     je .Lgsw_nested
-    cmpq $J_TRUE, %rax
-    je .Lgsw_raw
-    cmpq $J_FALSE, %rax
-    je .Lgsw_raw
+    gas_je_any q, %rax, .Lgsw_raw, $J_TRUE, $J_FALSE
     jmp .Lp_g_schema_walk_unsupported
 .Lgsw_properties:
     movq %r15, %rdi
@@ -611,10 +609,7 @@ p_chat_gem_inner:
     movq %rdi, %r12
     xorq %r14, %r14
     call p_kind
-    cmpq $J_NULL, %rax
-    je .Lcgi_return_count
-    cmpq $-1, %rax
-    je .Lcgi_return_count
+    gas_je_any q, %rax, .Lcgi_return_count, $J_NULL, $-1
     cmpq $J_STRING, %rax
     je .Lcgi_string
     cmpq $J_ARRAY, %rax
