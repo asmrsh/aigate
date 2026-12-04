@@ -339,10 +339,7 @@ j_decode_unit:
     movzbl (%rdi), %eax
     cmpb $32, %al
     jb .Lunit_bad
-    cmpb $34, %al
-    je .Lunit_bad
-    cmpb $92, %al
-    je .Lunit_escape
+    gas_je_cases b, %al, $34, .Lunit_bad, $92, .Lunit_escape
     gas_test_js b, %al, .Lunit_utf8
     leaq 1(%rdi), %rdx
     ret
