@@ -1,3 +1,4 @@
+.include "gas-macros/stack.inc"
 .include "gas-macros/branch.inc"
 .include "include/aigate.inc"
 .include "include/http.inc"
@@ -14,9 +15,7 @@
 # disconnected peer from terminating a worker. EAGAIN is a timeout, not a loop.
 .type h_send, @function
 h_send:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdi, %rbx
     movq %rsi, %r12
     movq %rdx, %r13
@@ -46,9 +45,7 @@ h_send:
     js .Hsend_done
     movq $-5, %rax
 .Hsend_done:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 .size h_send, .-h_send
 
@@ -128,9 +125,7 @@ h_byte:
 # Read exactly rsi bytes to rdi, consuming the reader's residual buffer first.
 .type h_exact, @function
 h_exact:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdi, %r12
     movq %rsi, %r13
 .Hexact_loop:
@@ -159,17 +154,14 @@ h_exact:
 .Hexact_bad:
     movq $-1, %rax
 .Hexact_done:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 .size h_exact, .-h_exact
 
 # Read a complete CRLF-delimited header block. rdi=destination (65537 bytes).
 .type h_head, @function
 h_head:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rdi, %r12
     xorl %ebx, %ebx
@@ -197,8 +189,7 @@ h_head:
     movq $-400, %rax
 .Hhead_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 .size h_head, .-h_head
 
@@ -262,12 +253,7 @@ h_tchar:
 # rcx=0 request / 1 response. Framing metadata is worker-local.
 .type h_headers, @function
 h_headers:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $24, %rsp
     movq %rdi, %r12
     movq %rsi, %r13
@@ -515,20 +501,14 @@ h_headers:
     movq $-400, %rax
 .Hheaders_done:
     addq $24, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size h_headers, .-h_headers
 
 # Read a chunk-size/trailer line into h_line (max 8192, no CRLF in returned len).
 .type h_read_line, @function
 h_read_line:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     leaq h_line(%rip), %r12
     xorl %ebx, %ebx
@@ -559,8 +539,7 @@ h_read_line:
     movq $-1, %rax
 .Hline_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 .size h_read_line, .-h_read_line
 
@@ -639,8 +618,7 @@ h_chunk_crlf:
 # authentication fields are forbidden in trailers.
 .type h_trailer, @function
 h_trailer:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     leaq h_line(%rip), %rbx
     movq %rbx, %r12
@@ -693,8 +671,7 @@ h_trailer:
     movq $-1, %rax
 .Htrailer_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 .size h_trailer, .-h_trailer
 
@@ -703,12 +680,7 @@ h_trailer:
 .globl http_receive
 .type http_receive, @function
 http_receive:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $24, %rsp
     movq %rdi, %r12
     movq %rsi, %r13
@@ -934,12 +906,7 @@ http_receive:
     movq $-408, %rax
 .Hreceive_return:
     addq $24, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size http_receive, .-http_receive
 
@@ -986,10 +953,7 @@ h_append_z:
 .globl http_reply
 .type http_reply, @function
 http_reply:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
+    gas_push rbx, r12, r13, r14
     subq $8, %rsp
     movq %rdi, %rbx
     movq %rsi, %r14
@@ -1026,10 +990,7 @@ http_reply:
     movq $-1, %rax
 .Hreply_done:
     addq $8, %rsp
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r14, r13, r12, rbx
     ret
 .size http_reply, .-http_reply
 
@@ -1105,8 +1066,7 @@ h_nominated:
 # rdi header name -> eax=1 when gateway-owned or hop-by-hop.
 .type h_drop, @function
 h_drop:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rdi, %r12
     leaq h_drop_headers(%rip), %rbx
@@ -1125,20 +1085,14 @@ h_drop:
     call h_nominated
 .Hdrop_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 .size h_drop, .-h_drop
 
 # Build the upstream request without forwarding caller credentials or framing.
 .type h_build_request, @function
 h_build_request:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $8, %rsp
     movq h_proxy_rq(%rip), %r12
     movq h_proxy_up(%rip), %r13
@@ -1238,12 +1192,7 @@ h_build_request:
     movq $-502, %rax
 .Hbuild_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size h_build_request, .-h_build_request
 
@@ -1310,8 +1259,7 @@ h_sse_kind:
 # in: token index, expected decoded string, expected length; ret: boolean
 .type h_sse_equals, @function
 h_sse_equals:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rsi, %rbx
     movq %rdx, %r12
@@ -1337,8 +1285,7 @@ h_sse_equals:
     xorl %eax, %eax
 .Hsse_equals_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 .size h_sse_equals, .-h_sse_equals
 
@@ -1389,12 +1336,7 @@ h_sse_nonempty:
 # usage_extract needs it to preserve cumulative cache/tool token semantics.
 .type h_sse_account_event, @function
 h_sse_account_event:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $24, %rsp
     cmpq $0, h_sse_untrusted(%rip)
     jne .Hsse_account_return
@@ -1682,12 +1624,7 @@ h_sse_account_event:
     movq $1, h_sse_untrusted(%rip)
 .Hsse_account_return:
     addq $24, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size h_sse_account_event, .-h_sse_account_event
 
@@ -1722,8 +1659,7 @@ h_sse_account_finish:
 # events are decoded for usage; oversized/malformed events remain unpriced.
 .type h_process_sse_line, @function
 h_process_sse_line:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq h_sse_line_len(%rip), %rbx
     leaq h_sse_line(%rip), %r12
@@ -1834,17 +1770,14 @@ h_process_sse_line:
     movq $0, h_sse_line_len(%rip)
     movq h_sse_error(%rip), %rax
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 .size h_process_sse_line, .-h_process_sse_line
 
 # in: rdi decoded transfer payload, rsi bytes; ret 0/-502 when conversion cap hit.
 .type h_observe, @function
 h_observe:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdi, %r12
     movq %rsi, %r13
     cmpq $0, h_is_sse(%rip)
@@ -1912,16 +1845,13 @@ h_observe:
 .Hobserve_ok:
     xorl %eax, %eax
 .Hobserve_done:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 .size h_observe, .-h_observe
 
 .type h_relay, @function
 h_relay:
-    pushq %r12
-    pushq %r13
+    gas_push r12, r13
     subq $8, %rsp
     movq %rdi, %r12
     movq %rsi, %r13
@@ -1936,8 +1866,7 @@ h_relay:
     call h_send
 .Hrelay_done:
     addq $8, %rsp
-    popq %r13
-    popq %r12
+    gas_pop r13, r12
     ret
 .size h_relay, .-h_relay
 
@@ -2052,10 +1981,7 @@ h_stream_error:
 # kernel timeouts bound each blocking write. Frames are never interpreted.
 .type h_tunnel, @function
 h_tunnel:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
+    gas_push rbx, r12, r13, r14
     subq $24, %rsp
     movq h_proxy_client(%rip), %r12
     movq h_up_fd(%rip), %r13
@@ -2129,10 +2055,7 @@ h_tunnel:
     movq $-504, %rax
 .Htunnel_done:
     addq $24, %rsp
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r14, r13, r12, rbx
     ret
 .size h_tunnel, .-h_tunnel
 
@@ -2142,12 +2065,7 @@ h_tunnel:
 .globl http_proxy
 .type http_proxy, @function
 http_proxy:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $24, %rsp
     movq %rdi, h_proxy_client(%rip)
     movq %rsi, h_proxy_rq(%rip)
@@ -2559,12 +2477,7 @@ http_proxy:
     movq %rbx, %rax
 .Hproxy_done:
     addq $24, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size http_proxy, .-http_proxy
 

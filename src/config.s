@@ -1,3 +1,4 @@
+.include "gas-macros/stack.inc"
 .include "gas-macros/branch.inc"
 .include "include/config.inc"
 .section .text
@@ -5,11 +6,7 @@
 .type config_load,@function
 # in: rdi config path | ret: 0/-1. Environment names, never inline secrets.
 config_load:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     movl $2, %eax
     movl $524288, %esi
     xorl %edx, %edx
@@ -73,21 +70,13 @@ config_load:
 .Lcfg_bad:
     movq $-1, %rax
 .Lcfg_return:
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 .size config_load,.-config_load
 
 .type config_line,@function
 config_line:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     xorl %r12d, %r12d
     leaq cfg_tokens(%rip), %r13
 .Ltok_space:
@@ -473,11 +462,7 @@ config_line:
 .Lline_bad:
     movq $-1, %rax
 .Lline_return:
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 .size config_line,.-config_line
 
@@ -485,9 +470,7 @@ config_line:
 .type config_find_up,@function
 # in: rdi name | ret: index/-1
 config_find_up:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdi, %r12
     xorl %ebx, %ebx
     leaq cfg_upstreams(%rip), %r13
@@ -508,9 +491,7 @@ config_find_up:
 .Lfind_up_no:
     movq $-1, %rax
 .Lfind_up_ret:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 .size config_find_up,.-config_find_up
 

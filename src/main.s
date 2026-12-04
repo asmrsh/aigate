@@ -1,3 +1,4 @@
+.include "gas-macros/stack.inc"
 .include "include/aigate.inc"
 .include "include/http.inc"
 .section .text
@@ -262,11 +263,7 @@ main_exit:
 .globl gateway_serve
 .type gateway_serve,@function
 gateway_serve:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     movl $41, %eax
     movl $2, %edi
     movl $524289, %esi
@@ -358,11 +355,7 @@ gateway_serve:
     syscall
 .Lserve_error:
     movq $-1, %rax
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 .size gateway_serve,.-gateway_serve
 
@@ -370,9 +363,7 @@ gateway_serve:
 .type format_key_created,@function
 # in: rdi id, rsi key, rdx out>=160 | ret: byte count
 format_key_created:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdx, %rbx
     movq %rsi, %r12
     movq %rdi, %r13
@@ -397,9 +388,7 @@ format_key_created:
     movb $10, 2(%rax)
     addq $3, %rax
     subq %rbx, %rax
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 .size format_key_created,.-format_key_created
 

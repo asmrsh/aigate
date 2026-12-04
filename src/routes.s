@@ -1,3 +1,4 @@
+.include "gas-macros/stack.inc"
 .include "gas-macros/branch.inc"
 .include "include/aigate.inc"
 .include "include/config.inc"
@@ -6,11 +7,7 @@
 .globl gateway_handle
 .type gateway_handle,@function
 gateway_handle:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     movq %rdi, %r12
     leaq route_req(%rip), %rbx
     movq %rbx, %rdi
@@ -836,11 +833,7 @@ gateway_handle:
     movq %r12, %rdi
     call http_reply
 .Lroute_done:
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 .size gateway_handle,.-gateway_handle
 
@@ -876,9 +869,7 @@ route_standard_allowed:
 # Accept only explicit generation operations. Model policy uses the URI name;
 # request-body model/stream selectors are rejected as ambiguous by the caller.
 route_parse_gemini_path:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq route_req+RQ_METHOD(%rip), %rdi
     leaq method_post(%rip), %rsi
     call a_equal
@@ -964,9 +955,7 @@ route_parse_gemini_path:
 .Lgemparse_bad:
     movq $-1, %rax
 .Lgemparse_return:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 .size route_parse_gemini_path,.-route_parse_gemini_path
 
@@ -974,9 +963,7 @@ route_parse_gemini_path:
 # Inject the already authorized URI model only into the conversion input.
 # Matching Gemini upstreams keep the original HTTP body bytes unchanged.
 route_gemini_conversion_body:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq route_model_index(%rip), %rax
     leaq route_model_name(%rip), %r12
     testq %rax, %rax
@@ -1016,19 +1003,13 @@ route_gemini_conversion_body:
     leaq route_rewritten(%rip), %rdx
     subq %rdx, %rax
 .Lgembody_return:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 .size route_gemini_conversion_body,.-route_gemini_conversion_body
 
 .type route_parse_json,@function
 route_parse_json:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     movq route_req+RQ_BODY(%rip), %rdi
     movq route_req+RQ_BODY_LEN(%rip), %rsi
     cmpq $1048576, %rsi
@@ -1090,11 +1071,7 @@ route_parse_json:
 .Lparse_bad:
     movq $-1, %rax
 .Lparse_return:
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 .size route_parse_json,.-route_parse_json
 
@@ -1157,11 +1134,7 @@ route_number:
 
 .type route_model_list,@function
 route_model_list:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     leaq field_allowed_models(%rip), %rdi
     call route_find
     testq %rax, %rax
@@ -1243,11 +1216,7 @@ route_model_list:
 .Lmodel_list_bad:
     movq $-1, %rax
 .Lmodel_list_return:
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 .size route_model_list,.-route_model_list
 
@@ -1301,11 +1270,7 @@ route_detect_source:
 
 .type route_rewrite_model,@function
 route_rewrite_model:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     movq route_model_token(%rip), %rax
     shlq $5, %rax
     leaq route_tokens(%rip), %r12
@@ -1341,19 +1306,13 @@ route_rewrite_model:
     movq %rax, route_req+RQ_BODY_LEN(%rip)
     xorl %eax, %eax
 .Lrewrite_return:
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 .size route_rewrite_model,.-route_rewrite_model
 
 .type route_gemini_path,@function
 route_gemini_path:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq route_model_index(%rip), %rax
     leaq route_model_name(%rip), %r12
     testq %rax, %rax
@@ -1425,19 +1384,13 @@ route_gemini_path:
 .Lgemini_bad:
     movq $-1, %rax
 .Lgemini_ret:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 .size route_gemini_path,.-route_gemini_path
 
 .type route_models,@function
 route_models:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     leaq route_output(%rip), %rdi
     leaq models_prefix(%rip), %rsi
     movl $models_prefix_len, %edx
@@ -1491,11 +1444,7 @@ route_models:
     subq %rax, %rbx
     movq %rbx, %rax
 .Lmodels_return:
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 .size route_models,.-route_models
 

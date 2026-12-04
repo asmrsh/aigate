@@ -1,3 +1,4 @@
+.include "gas-macros/stack.inc"
 .include "include/aigate.inc"
 
 # Ensure final usage is requested for native OpenAI Chat streaming. The caller
@@ -13,8 +14,7 @@
 # ret: boolean; a decoded key longer than the scratch cannot match these names.
 .type su_key_equals, @function
 su_key_equals:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rdx, %rbx
     movq %rcx, %r12
@@ -34,8 +34,7 @@ su_key_equals:
     xorl %eax, %eax
 .SUkey_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 .size su_key_equals, .-su_key_equals
 
@@ -46,12 +45,7 @@ su_key_equals:
 .globl openai_stream_usage
 .type openai_stream_usage, @function
 openai_stream_usage:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $72, %rsp
     movq %rdx, 0(%rsp)
     movq %rcx, 8(%rsp)
@@ -238,12 +232,7 @@ openai_stream_usage:
     movq $-28, %rax
 .SUdone:
     addq $72, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size openai_stream_usage, .-openai_stream_usage
 

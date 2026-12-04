@@ -1,6 +1,7 @@
 # Immutable provider-key pools are populated during configuration, before fork.
 # Only credential pointers are retained; the owner keeps their strings alive.
 # Round-robin cursors are process-local. Session routing never inspects auth.
+.include "gas-macros/stack.inc"
 .equ UK_UPSTREAMS, 32
 .equ UK_KEYS, 16
 .equ UK_KEY_MAX, 8192
@@ -14,11 +15,7 @@
 .globl upkey_add
 .type upkey_add, @function
 upkey_add:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     cmpq $UK_UPSTREAMS, %rdi
     jae .UKadd_invalid
     testq %rsi, %rsi
@@ -80,11 +77,7 @@ upkey_add:
 .UKadd_invalid:
     movq $-22, %rax
 .UKadd_done:
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 .size upkey_add, .-upkey_add
 
@@ -163,12 +156,7 @@ uk_session_hash:
 .globl upkey_select
 .type upkey_select, @function
 upkey_select:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $24, %rsp
     cmpq $UK_UPSTREAMS, %rdi
     jae .UKselect_invalid
@@ -185,6 +173,8 @@ upkey_select:
     jz .UKselect_round
     xorl %ebx, %ebx
     xorl %ebp, %ebp
+    movq %rbp, 0(%rsp)
+    movq %rbp, 8(%rsp)
 .UKselect_header:
     cmpq %r14, %rbx
     jae .UKselect_headers_done
@@ -271,12 +261,7 @@ upkey_select:
     movq $-22, %rax
 .UKselect_done:
     addq $24, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size upkey_select, .-upkey_select
 

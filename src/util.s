@@ -1,3 +1,4 @@
+.include "gas-macros/stack.inc"
 .section .text
 .globl a_strlen
 .type a_strlen,@function
@@ -182,9 +183,7 @@ a_utoa:
 .type a_write,@function
 # Complete bounded write with EINTR/partial handling. in: fd,buf,len
 a_write:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdi, %rbx
     movq %rsi, %r12
     movq %rdx, %r13
@@ -206,9 +205,7 @@ a_write:
 .Lwrite_done:
     xorl %eax, %eax
 .Lwrite_return:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 .size a_write,.-a_write
 

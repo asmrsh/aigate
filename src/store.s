@@ -1,6 +1,7 @@
 # Persistent API keys and integer billing; Linux x86_64, SysV ABI, zero libc.
 # Journal v1: fixed 256-byte records; SHA-256 covers the first 224 bytes.
 # Locking uses a fresh open file description per transaction, including after fork.
+.include "gas-macros/stack.inc"
 .include "gas-macros/branch.inc"
 .include "gas-macros/equ.inc"
 .include "include/aigate.inc"
@@ -54,8 +55,7 @@ st_totals: .skip K_SIZE
 # rdi=state directory. A state directory is private to its owner.
 .globl store_init
 store_init:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rdi, %r12
     movq $83, %rax
@@ -102,14 +102,12 @@ store_init:
     movq %r12, %rax
 .Lsi_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 
 # rdi=request ID to find while replaying (0 disables lookup).
 st_begin:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $152, %rsp
     movq %rdi, %r12
 .Lsb_mutex:
@@ -257,8 +255,7 @@ st_begin:
     call st_end
 .Lsb_return:
     addq $152, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 
 # Keep the last 64 verified billing events, in a replay-only circular buffer.
@@ -622,11 +619,7 @@ st_name_length:
 # rdi=name,rsi=credit,rdx=rpm,rcx=expiry,r8=out>=80; plaintext returned once.
 .globl store_key_create
 store_key_create:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     subq $16, %rsp
     movq %rdi, %r12
     movq %rsi, %r13
@@ -726,11 +719,7 @@ store_key_create:
     movq $-22, %rax
 .Lkc_done:
     addq $16, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 
 .globl store_key_revoke
@@ -767,8 +756,7 @@ store_key_revoke:
 # Flags: bit 0 grants native passthrough. Revoked keys cannot be granted access.
 .globl store_set_permissions
 store_set_permissions:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rdi, %rbx
     movq %rsi, %r12
@@ -809,8 +797,7 @@ store_set_permissions:
     movq $-22, %rax
 .Lsp_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 
 .globl store_permissions
@@ -885,9 +872,7 @@ st_model_find:
 # Empty CSV means unrestricted. Otherwise 1..63 printable non-space ASCII
 # bytes per entry, no empty or duplicate entries; whole CSV <=159 bytes.
 st_models_validate:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdi, %rbx
     xorl %eax, %eax
     xorl %ecx, %ecx
@@ -948,16 +933,12 @@ st_models_validate:
 .Lmv_bad:
     movq $-22, %rax
 .Lmv_done:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 
 .globl store_set_models
 store_set_models:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdi, %rbx
     movq %rsi, %r12
     movq %rsi, %rdi
@@ -1001,9 +982,7 @@ store_set_models:
 .Lsm_end:
     call st_end
 .Lsm_done:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 
 .globl store_models_restricted
@@ -1037,8 +1016,7 @@ store_models_restricted:
 
 .globl store_check_model
 store_check_model:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rdi, %rbx
     movq %rsi, %r12
@@ -1085,14 +1063,12 @@ store_check_model:
     call st_end
 .Lcm_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 
 .globl store_credit
 store_credit:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rdi, %rbx
     movq %rsi, %r12
@@ -1127,8 +1103,7 @@ store_credit:
     movq $-22, %rax
 .Lcr_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 
 # Successful auth consumes one request in the current Unix-minute RPM window.
@@ -1142,9 +1117,7 @@ store_auth:
 store_identify:
     movl $1, %edx
 .Lau_common:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdx, %r13
     movq %rdi, %r12
     cmpq $67, %rsi
@@ -1228,9 +1201,7 @@ store_identify:
 .Lau_denied:
     movq $-13, %rax
 .Lau_done:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 
 # rdi=AC. Sum four 128-bit products, then one ceiling division, plus flat cost.
@@ -1291,11 +1262,7 @@ store_charge:
 store_intent:
     movl $R_INTENT, %esi
 .Lch_common:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     movq %rdi, %r12
     movq %rsi, %r14
     cmpq $1, AC_USAGE_KNOWN(%r12)
@@ -1438,11 +1405,7 @@ store_intent:
 .Lch_invalid:
     movq $-22, %rax
 .Lch_done:
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 
 # Bounded JSON output. Names are validated UTF-8 and escaped on serialization.
@@ -1505,8 +1468,7 @@ st_sint:
     negq %rdi
     jmp st_uint
 st_string:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rdi, %rbx
     movq $'"', %rdi
@@ -1545,8 +1507,7 @@ st_string:
     movq $'"', %rdi
     call st_char
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 st_json_finish:
     movq st_err(%rip), %rax
@@ -1645,8 +1606,7 @@ st_emit_key:
 
 # Validated ASCII CSV to a JSON string array; quotes/backslashes remain escaped.
 st_emit_models:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rdi, %rbx
     movl $'[', %edi
@@ -1687,15 +1647,12 @@ st_emit_models:
     movl $']', %edi
     call st_char
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 
 .globl store_list
 store_list:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdi, %r12
     movq %rsi, %r13
     xorq %rdi, %rdi
@@ -1729,17 +1686,13 @@ store_list:
     call st_json_finish
     call st_end
 .Lls_done:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 
 # rdi=key ID,rsi=out,rdx=capacity: only that key's identity and usage.
 .globl store_usage_key
 store_usage_key:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdi, %rbx
     movq %rsi, %r12
     movq %rdx, %r13
@@ -1764,16 +1717,12 @@ store_usage_key:
 .Luk_end:
     call st_end
 .Luk_done:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 
 .globl store_usage
 store_usage:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdi, %r12
     movq %rsi, %r13
     xorq %rdi, %rdi
@@ -1820,9 +1769,7 @@ store_usage:
 .Lus_end:
     call st_end
 .Lus_done:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 
 # Last 64 billing events, oldest to newest. Intent->pending->settled transitions
@@ -1831,11 +1778,7 @@ store_usage:
 # pending cost is -1. Never emit the key digest, plaintext key, or key name.
 .globl store_log
 store_log:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     movq %rdi, %r12
     movq %rsi, %r13
     xorl %edi, %edi
@@ -1877,17 +1820,11 @@ store_log:
     call st_json_finish
     call st_end
 .Llg_done:
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 
 st_emit_log:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rdi, %rbx
     leaq st_l_type(%rip), %rdi
     call st_text
@@ -1933,9 +1870,7 @@ st_emit_log:
     call st_sint
     movl $'}', %edi
     call st_char
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 
 .section .rodata

@@ -1,3 +1,4 @@
+.include "gas-macros/stack.inc"
 .include "include/aigate.inc"
 
 .equ SC_TOOL_SIZE, 1072
@@ -13,8 +14,7 @@
 .globl proto_sse_reset
 .type proto_sse_reset, @function
 proto_sse_reset:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rdi, %rbx
     movq %rsi, %r12
@@ -52,8 +52,7 @@ proto_sse_reset:
     movq $-95, %rax
 .SCreset_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 .size proto_sse_reset, .-proto_sse_reset
 
@@ -141,8 +140,7 @@ sc_number:
 
 .type sc_get, @function
 sc_get:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rdi, %rbx
     movq %rsi, %r12
@@ -155,8 +153,7 @@ sc_get:
     movq %r12, %rcx
     call json_find
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 .size sc_get, .-sc_get
 
@@ -191,9 +188,7 @@ sc_raw:
 # Copy a raw JSON string and append NUL for stable IDs and metadata checks.
 .type sc_copy_string, @function
 sc_copy_string:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
+    gas_push rbx, r12, r13
     movq %rsi, %r12
     movq %rdx, %r13
     call sc_token
@@ -217,16 +212,13 @@ sc_copy_string:
 .SCcopy_bad:
     movq $-22, %rax
 .SCcopy_done:
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r13, r12, rbx
     ret
 .size sc_copy_string, .-sc_copy_string
 
 .type sc_equal_string, @function
 sc_equal_string:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rsi, %r12
     call sc_token
@@ -251,8 +243,7 @@ sc_equal_string:
     xorl %eax, %eax
 .SCequal_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 .size sc_equal_string, .-sc_equal_string
 
@@ -347,8 +338,7 @@ sc_start:
 
 .type sc_text, @function
 sc_text:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $8, %rsp
     movq %rdi, %r12
     call sc_token
@@ -385,18 +375,14 @@ sc_text:
     movq $-22, %rax
 .SCtext_done:
     addq $8, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 .size sc_text, .-sc_text
 
 # Reject non-null delta fields whose semantics cannot be represented.
 .type sc_check_delta, @function
 sc_check_delta:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
+    gas_push rbx, rbp, r12, r13
     subq $8, %rsp
     movq %rdi, %rbx
     call sc_token
@@ -443,10 +429,7 @@ sc_check_delta:
     movq $-22, %rax
 .SCdelta_done:
     addq $8, %rsp
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r13, r12, rbp, rbx
     ret
 .size sc_check_delta, .-sc_check_delta
 
@@ -502,12 +485,7 @@ sc_finish_reason:
 # One Chat tool delta, using its stable tool index to assign an Anthropic block.
 .type sc_tool, @function
 sc_tool:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $24, %rsp
     movq %rdi, %r12
     SCGET %r12, sc_key_index
@@ -654,12 +632,7 @@ sc_tool:
     movq $-22, %rax
 .SCtool_done:
     addq $24, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size sc_tool, .-sc_tool
 
@@ -746,12 +719,7 @@ sc_end:
 
 .type sc_event, @function
 sc_event:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $24, %rsp
     movq %r8, sc_out(%rip)
     movq %r9, sc_out_cap(%rip)
@@ -920,12 +888,7 @@ sc_event:
     movq $3, sc_finished(%rip)
 .SCevent_return:
     addq $24, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size sc_event, .-sc_event
 

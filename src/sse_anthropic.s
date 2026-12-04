@@ -1,3 +1,4 @@
+.include "gas-macros/stack.inc"
 .include "gas-macros/branch.inc"
 .include "include/aigate.inc"
 
@@ -139,12 +140,7 @@ sse_ant_finished:
 .globl sse_ant_event
 .type sse_ant_event,@function
 sse_ant_event:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $40, %rsp
     movq %rdi, sa_body(%rip)
     movq %rsi, sa_length(%rip)
@@ -594,12 +590,7 @@ sse_ant_event:
     movq sa_written(%rip), %rax
 .Lsa_return:
     addq $40, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size sse_ant_event,.-sse_ant_event
 

@@ -97,8 +97,8 @@ class UpstreamKeys(unittest.TestCase):
         objects = []
         for source in (ROOT / "src/upstream_keys.s", probe):
             obj = cls.directory / (source.stem + ".o")
-            subprocess.run(["as", "--fatal-warnings", "-o", str(obj),
-                            str(source)], check=True)
+            subprocess.run(["as", "--fatal-warnings", "-I", str(ROOT / ".asmr/include"),
+                            "-o", str(obj), str(source)], check=True)
             objects.append(str(obj))
         cls.template = cls.directory / "pool.so"
         subprocess.run(["ld", "-shared", "-Bsymbolic", "-z", "noexecstack",

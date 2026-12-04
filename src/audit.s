@@ -1,3 +1,4 @@
+.include "gas-macros/stack.inc"
 .include "include/aigate.inc"
 .section .text
 .globl audit_request
@@ -5,11 +6,7 @@
 # in: rdi AC, rsi model, rdx settlement result | ret: 0/-errno
 # One compact JSON line, without request bodies, prompts or credentials.
 audit_request:
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     movq %rdi, %rbx
     movq %rsi, %r13
     movq %rdx, %r14
@@ -101,11 +98,7 @@ audit_request:
     subq %rsi, %rdx
     movl $2, %edi
     call a_write
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbx
     ret
 .size audit_request,.-audit_request
 

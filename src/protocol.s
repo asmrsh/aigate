@@ -1,3 +1,4 @@
+.include "gas-macros/stack.inc"
 .include "gas-macros/branch.inc"
 .include "include/aigate.inc"
 
@@ -101,12 +102,7 @@ p_number:
 .globl usage_extract
 .type usage_extract,@function
 usage_extract:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $72, %rsp
     movq %rdx, %rbp
     movq %rcx, %r14
@@ -469,12 +465,7 @@ usage_extract:
     movq $-22, %rax
 .Lusage_done:
     addq $72, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size usage_extract,.-usage_extract
 
@@ -656,12 +647,7 @@ proto_response:
 # event adapter; other cross-dialect streams fail before contacting the upstream.
 .type p_convert,@function
 p_convert:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %r10, p_mode(%rip)
     movq %r8, %r12
@@ -749,12 +735,7 @@ p_convert:
     movq p_written(%rip), %rax
 .Lconvert_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_convert,.-p_convert
 
@@ -840,12 +821,7 @@ p_open_model:
 # Supported semantic blocks are checked before remapping; unknown blocks fail.
 .type p_content_inner,@function
 p_content_inner:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     cmpq $PROTO_GEMINI, %rsi
     jne .Lcontent_regular
@@ -971,12 +947,7 @@ p_content_inner:
 .Lcontent_done:
     movq %r14, %rax
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_content_inner,.-p_content_inner
 
@@ -1003,12 +974,7 @@ p_text_prefix:
 
 .type p_content_array,@function
 p_content_array:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %rbx
     movq %rsi, %r12
@@ -1020,12 +986,7 @@ p_content_array:
     call p_content_inner
     OUT "]"
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_content_array,.-p_content_array
 
@@ -1072,12 +1033,7 @@ p_decode:
 # controls. OpenAI detail and Anthropic cache-control need dedicated adapters.
 .type p_image_block,@function
 p_image_block:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %r12
     movq %rsi, %rbp
@@ -1251,24 +1207,14 @@ p_image_block:
     call p_unsupported
 .Limage_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_image_block,.-p_image_block
 
 # Translate the common sampling and output-limit controls. rdi=target dialect.
 .type p_request_options,@function
 p_request_options:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %rbp
     GET $0,.Lk_stream,6
@@ -1391,12 +1337,7 @@ p_request_options:
     call p_unsupported
 .Loptions_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_request_options,.-p_request_options
 
@@ -1404,12 +1345,7 @@ p_request_options:
 # have a deliberately narrow, checked contract.
 .type p_tool_definitions,@function
 p_tool_definitions:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %rbp
     GET $0,.Lk_tools,5
@@ -1600,12 +1536,7 @@ p_tool_definitions:
     call p_unsupported
 .Ldefs_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_tool_definitions,.-p_tool_definitions
 
@@ -1613,12 +1544,7 @@ p_tool_definitions:
 # rdi=tool_calls array, rsi=number of blocks already emitted.
 .type p_chat_calls,@function
 p_chat_calls:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %r12
     movq %rsi, %r14
@@ -1686,24 +1612,14 @@ p_chat_calls:
 .Lcalls_done:
     movq %r14, %rax
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_calls,.-p_chat_calls
 
 # Append a tool_calls member for Anthropic tool_use blocks, if any.
 .type p_ant_calls,@function
 p_ant_calls:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %r12
     call p_kind
@@ -1775,24 +1691,14 @@ p_ant_calls:
     call p_unsupported
 .Lacalls_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_ant_calls,.-p_ant_calls
 
 # Append OpenAI function calls as Responses input/output items.
 .type p_chat_res_calls,@function
 p_chat_res_calls:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %r12
     movq %rsi, %r14
@@ -1861,23 +1767,13 @@ p_chat_res_calls:
 .Lrcalls_done:
     movq %r14, %rax
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_res_calls,.-p_chat_res_calls
 
 .type p_res_chat_call,@function
 p_res_chat_call:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %r12
     CHECK %r12,.Lres_call_keys,.Lrcc_unsupported
@@ -1917,12 +1813,7 @@ p_res_chat_call:
     call p_unsupported
 .Lrcc_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_res_chat_call,.-p_res_chat_call
 
@@ -1953,12 +1844,7 @@ p_uint:
 # separately; any other semantic block is rejected.
 .type p_join_text,@function
 p_join_text:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %r12
     xorq %r14, %r14
@@ -2070,12 +1956,7 @@ p_join_text:
     call p_unsupported
 .Ljoin_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_join_text,.-p_join_text
 
@@ -2083,12 +1964,7 @@ p_join_text:
 # counts. rdi=target protocol. AC_OUTPUT already includes reasoning.
 .type p_response_usage,@function
 p_response_usage:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %rbp
     leaq p_usage_account(%rip), %rdi
@@ -2195,24 +2071,14 @@ p_response_usage:
     call p_invalid
 .Lrusage_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_response_usage,.-p_response_usage
 
 # rdi=destination protocol. Source root must carry a model and id.
 .type p_response_header,@function
 p_response_header:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %rbp
     GET $0,.Lk_id,2
@@ -2271,12 +2137,7 @@ p_response_header:
     call p_invalid
 .Lrheader_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_response_header,.-p_response_header
 
@@ -2290,12 +2151,7 @@ p_response_header:
 # semantic shape returns ENOTSUP; native passthrough remains byte-preserving.
 .type p_res_request,@function
 p_res_request:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lres_keys,.Lrr_unsupported
     call p_open_model
@@ -2418,22 +2274,12 @@ p_res_request:
     call p_unsupported
 .Lrr_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_res_request,.-p_res_request
 .type p_gem_request,@function
 p_gem_request:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq $0, p_g_count(%rip)
     CHECK $0,.Lgem_keys,.Lgr_unsupported
@@ -2567,22 +2413,12 @@ p_gem_request:
     call p_unsupported
 .Lgr_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_gem_request,.-p_gem_request
 .type p_res_response,@function
 p_res_response:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lres_response_keys,.Lrrs_unsupported
     GET $0,.Lk_output_arg,6
@@ -2695,22 +2531,12 @@ p_res_response:
     call p_unsupported
 .Lrrs_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_res_response,.-p_res_response
 .type p_gem_response,@function
 p_gem_response:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq $0, p_g_count(%rip)
     CHECK $0,.Lgem_response_keys,.Lgrs_unsupported
@@ -2782,22 +2608,12 @@ p_gem_response:
     call p_unsupported
 .Lgrs_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_gem_response,.-p_gem_response
 .type p_chat_res_request,@function
 p_chat_res_request:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lchat_keys,.Lcrr_unsupported
     GET $0,.Lk_stream_options,14
@@ -2915,22 +2731,12 @@ p_chat_res_request:
     call p_unsupported
 .Lcrr_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_res_request,.-p_chat_res_request
 .type p_chat_gem_request,@function
 p_chat_gem_request:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq $0, p_g_count(%rip)
     CHECK $0,.Lchat_keys,.Lcgr_unsupported
@@ -3154,22 +2960,12 @@ p_chat_gem_request:
     call p_unsupported
 .Lcgr_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_gem_request,.-p_chat_gem_request
 .type p_chat_res_response,@function
 p_chat_res_response:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lchat_response_keys,.Lcrrs_unsupported
     GET $0,.Lk_choices,7
@@ -3248,22 +3044,12 @@ p_chat_res_response:
     call p_unsupported
 .Lcrrs_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_res_response,.-p_chat_res_response
 .type p_chat_gem_response,@function
 p_chat_gem_response:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq $0, p_g_count(%rip)
     CHECK $0,.Lchat_response_keys,.Lcgrs_unsupported
@@ -3333,22 +3119,12 @@ p_chat_gem_response:
     call p_unsupported
 .Lcgrs_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_gem_response,.-p_chat_gem_response
 .type p_chat_ant_request,@function
 p_chat_ant_request:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lchat_keys,.Lcar_unsupported
     GET $0,.Lk_stream_options,14
@@ -3548,22 +3324,12 @@ p_chat_ant_request:
     call p_unsupported
 .Lcar_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_ant_request,.-p_chat_ant_request
 .type p_ant_request,@function
 p_ant_request:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lant_keys,.Lar_unsupported
     call p_open_model
@@ -3715,22 +3481,12 @@ p_ant_request:
     call p_unsupported
 .Lar_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_ant_request,.-p_ant_request
 .type p_ant_response,@function
 p_ant_response:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lant_response_keys,.Lars_unsupported
     GET $0,.Lk_role,4
@@ -3780,22 +3536,12 @@ p_ant_response:
     call p_unsupported
 .Lars_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_ant_response,.-p_ant_response
 .type p_chat_ant_response,@function
 p_chat_ant_response:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     CHECK $0,.Lchat_response_keys,.Lcars_unsupported
     GET $0,.Lk_choices,7
@@ -3868,12 +3614,7 @@ p_chat_ant_response:
     call p_unsupported
 .Lcars_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 .size p_chat_ant_response,.-p_chat_ant_response
 

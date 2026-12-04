@@ -1,3 +1,4 @@
+.include "gas-macros/stack.inc"
 .include "gas-macros/branch.inc"
 .include "include/aigate.inc"
 
@@ -9,12 +10,7 @@
 .globl json_parse
 .type json_parse, @function
 json_parse:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %r12
     movq %rsi, %r13
@@ -55,12 +51,7 @@ json_parse:
     movq $-1, %rax
 .Lparse_public_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size json_parse, .-json_parse
 
@@ -86,8 +77,7 @@ j_skip_ws:
 # Containers consume one depth level; up to 64 nested containers are accepted.
 .type j_parse_value, @function
 j_parse_value:
-    pushq %rbx
-    pushq %rbp
+    gas_push rbx, rbp
     subq $40, %rsp
     movq %rdi, 0(%rsp)
     call j_skip_ws
@@ -353,8 +343,7 @@ j_parse_value:
     movq %rbx, %rdx
     movq %rbp, %rcx
     addq $40, %rsp
-    popq %rbp
-    popq %rbx
+    gas_pop rbp, rbx
     ret
 .size j_parse_value, .-j_parse_value
 
@@ -671,12 +660,7 @@ j_utf8_pack:
 .globl json_string
 .type json_string, @function
 json_string:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdx, %r14
     movq %rcx, %r15
@@ -731,12 +715,7 @@ json_string:
     movq $-1, %rax
 .Ldecode_public_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size json_string, .-json_string
 
@@ -746,12 +725,7 @@ json_string:
 .globl json_find
 .type json_find, @function
 json_find:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $40, %rsp
     movq %rdi, %r12
     movq %rsi, %r13
@@ -828,12 +802,7 @@ json_find:
     movq $-1, %rax
 .Lfind_done:
     addq $40, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size json_find, .-json_find
 
@@ -879,12 +848,7 @@ json_u64:
 .globl json_escape
 .type json_escape, @function
 json_escape:
-    pushq %rbx
-    pushq %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, rbp, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %r12
     movq %rdi, %rbp
@@ -982,12 +946,7 @@ json_escape:
     movq $-1, %rax
 .Lescape_done:
     addq $8, %rsp
-    popq %r15
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbp
-    popq %rbx
+    gas_pop r15, r14, r13, r12, rbp, rbx
     ret
 .size json_escape, .-json_escape
 
@@ -1025,8 +984,7 @@ json_emit:
 .globl json_string_equals
 .type json_string_equals,@function
 json_string_equals:
-    pushq %rbx
-    pushq %r12
+    gas_push rbx, r12
     subq $264, %rsp
     movq %rsi, %rbx
     movq %rdx, %r12
@@ -1051,8 +1009,7 @@ json_string_equals:
     xorl %eax, %eax
 .Lstring_equals_done:
     addq $264, %rsp
-    popq %r12
-    popq %rbx
+    gas_pop r12, rbx
     ret
 .size json_string_equals,.-json_string_equals
 
@@ -1061,11 +1018,7 @@ json_string_equals:
 .globl json_check_keys
 .type json_check_keys,@function
 json_check_keys:
-    pushq %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
+    gas_push rbp, rbx, r12, r13, r14
     subq $16, %rsp
     movq %rdi, 0(%rsp)
     movq %rdi, %rbx
@@ -1093,14 +1046,12 @@ json_check_keys:
     incq %rdx
     jmp .Lkeys_len
 .Lkeys_compare:
-    pushq %rsi
-    pushq %rdx
+    gas_push rsi, rdx
     movq %rbx, %rdi
     movq %rbp, %rcx
     movq %r12, %r8
     call json_string_equals
-    popq %rdx
-    popq %rsi
+    gas_pop rdx, rsi
     testq %rax, %rax
     jnz .Lkeys_match
     leaq 1(%rsi,%rdx), %rsi
@@ -1125,11 +1076,7 @@ json_check_keys:
     movq $-95, %rax
 .Lkeys_done:
     addq $16, %rsp
-    popq %r14
-    popq %r13
-    popq %r12
-    popq %rbx
-    popq %rbp
+    gas_pop r14, r13, r12, rbx, rbp
     ret
 .size json_check_keys,.-json_check_keys
 
