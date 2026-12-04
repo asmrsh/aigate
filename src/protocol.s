@@ -1,5 +1,6 @@
 .include "asmr-reuse/gas-macros/gas_clear_qwords.inc"
 .include "asmr-reuse/gas-macros/gas_index_addr.inc"
+.include "include/protocol_ops.inc"
 .include "asmr-reuse/gas-macros/gas_save_args.inc"
 .include "asmr-reuse/gas-macros/gas_test_jnz.inc"
 .include "asmr-reuse/gas-macros/gas_test_js.inc"
@@ -1087,9 +1088,7 @@ p_request_options:
     GET $0,stream
     gas_test_js q, %rax, .Loptions_start
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_TRUE, %rax
-    jne .Loptions_start
+    p_require_kind TRUE, .Loptions_start
     OUT ",\"stream\":true"
     cmpq $PROTO_OPENAI, %rbp
     jne .Loptions_start
@@ -1137,9 +1136,7 @@ p_request_options:
     movq %rax, %r12
     gas_test_js q, %rax, .Loptions_top
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_NUMBER, %rax
-    jne .Loptions_invalid
+    p_require_kind NUMBER, .Loptions_invalid
     OUT ",\"temperature\":"
     movq %r12, %rdi
     call p_raw
@@ -1148,9 +1145,7 @@ p_request_options:
     movq %rax, %r12
     gas_test_js q, %rax, .Loptions_stop
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_NUMBER, %rax
-    jne .Loptions_invalid
+    p_require_kind NUMBER, .Loptions_invalid
     OUT ",\"top_p\":"
     movq %r12, %rdi
     call p_raw
@@ -1168,9 +1163,7 @@ p_request_options:
     jne .Loptions_chat_stop
     OUT ",\"stop_sequences\":"
     movq %r12, %rdi
-    call p_kind
-    cmpq $J_STRING, %rax
-    jne .Loptions_stop_array
+    p_require_kind STRING, .Loptions_stop_array
     OUT "["
     movq %r12, %rdi
     call p_raw
@@ -1209,9 +1202,7 @@ p_tool_definitions:
     movq %rax, %r12
     gas_test_js q, %rax, .Ldefs_choice
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_ARRAY, %rax
-    jne .Ldefs_invalid
+    p_require_kind ARRAY, .Ldefs_invalid
     INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     OUT ",\"tools\":["
@@ -1381,9 +1372,7 @@ p_chat_calls:
     subq $8, %rsp
     gas_save_args r12, r14
     gas_test_js q, %rdi, .Lcalls_done
-    call p_kind
-    cmpq $J_ARRAY, %rax
-    jne .Lcalls_invalid
+    p_require_kind ARRAY, .Lcalls_invalid
     INIT_ITEMS %r12, %r13
 .Lcalls_loop:
     cmpq %r13, %r12
@@ -1441,9 +1430,7 @@ p_ant_calls:
     gas_push rbp, rbx, r12, r13, r14, r15
     subq $8, %rsp
     movq %rdi, %r12
-    call p_kind
-    cmpq $J_ARRAY, %rax
-    jne .Lacalls_done
+    p_require_kind ARRAY, .Lacalls_done
     INIT_ITEMS %r12, %r13
     xorq %r14, %r14
 .Lacalls_loop:
@@ -1507,9 +1494,7 @@ p_chat_res_calls:
     subq $8, %rsp
     gas_save_args r12, r14
     gas_test_js q, %r12, .Lrcalls_done
-    call p_kind
-    cmpq $J_ARRAY, %rax
-    jne .Lrcalls_invalid
+    p_require_kind ARRAY, .Lrcalls_invalid
     INIT_ITEMS %r12, %r13
 .Lrcalls_loop:
     cmpq %r13, %r12
@@ -1909,9 +1894,7 @@ p_res_request:
     movq %rax, %rbx
     gas_test_js q, %rax, .Lrr_input
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_STRING, %rax
-    jne .Lrr_invalid
+    p_require_kind STRING, .Lrr_invalid
     OUT "{\"role\":\"system\",\"content\":"
     movq %rbx, %rdi
     call p_raw
@@ -2566,9 +2549,7 @@ p_chat_gem_request:
 .Lcgr_stop_name:
     OUT "\"stopSequences\":"
     movq %r12, %rdi
-    call p_kind
-    cmpq $J_STRING, %rax
-    jne .Lcgr_stop_array
+    p_require_kind STRING, .Lcgr_stop_array
     OUT "["
     movq %r12, %rdi
     call p_raw
@@ -2743,9 +2724,7 @@ p_chat_ant_request:
     CHECK %r12,.Lstream_options_keys,.Lcar_unsupported
     GET $0,stream
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_TRUE, %rax
-    jne .Lcar_invalid
+    p_require_kind TRUE, .Lcar_invalid
     GET %r12,include_usage
     gas_test_js q, %rax, .Lcar_n
     movq %rax, %rdi
@@ -2995,9 +2974,7 @@ p_ant_request:
     GET %rbx,is_error
     gas_test_js q, %rax, .Lar_result_open
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_FALSE, %rax
-    jne .Lar_unsupported
+    p_require_kind FALSE, .Lar_unsupported
 .Lar_result_open:
     gas_test_jz q, %r14, .Lar_result_body
     OUT ","

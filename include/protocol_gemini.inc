@@ -1,6 +1,7 @@
 .ifndef AIGATE_PROTOCOL_GEMINI_INC
 .set AIGATE_PROTOCOL_GEMINI_INC, 1
 .include "asmr-reuse/gas-macros/gas_index_addr.inc"
+.include "include/protocol_ops.inc"
 .include "asmr-reuse/gas-macros/gas_save_args.inc"
 .include "asmr-reuse/gas-macros/gas_test_jnz.inc"
 .include "asmr-reuse/gas-macros/gas_test_js.inc"
@@ -20,8 +21,7 @@ p_g_extra:
     CHECK %r12,.Lg_extra_keys,.Lp_g_extra_unsupported
     GET %r12,google
     TAKE_KIND %r12
-    cmpq $J_OBJECT, %rax
-    jne .Lp_g_extra_invalid
+    p_expect_kind OBJECT, .Lp_g_extra_invalid
     movq %r12, %rax
 
     jmp .Lp_g_extra_done
@@ -42,9 +42,7 @@ p_g_string:
     subq $8, %rsp
 
     movq %rdi, %r12
-    call p_kind
-    cmpq $J_STRING, %rax
-    jne .Lp_g_string_invalid
+    p_require_kind STRING, .Lp_g_string_invalid
     movq %r12, %rdi
     call p_raw
 
@@ -167,8 +165,7 @@ p_g_allow_id_marker:
     call p_kind
     cmpq $J_TRUE, %rax
     je .Lp_g_allow_id_marker_done
-    cmpq $J_FALSE, %rax
-    jne .Lp_g_allow_id_marker_unsupported
+    p_expect_kind FALSE, .Lp_g_allow_id_marker_unsupported
 
     jmp .Lp_g_allow_id_marker_done
 .Lp_g_allow_id_marker_invalid:
@@ -191,9 +188,7 @@ p_chat_tools_to_gem:
     movq %rax, %r12
     gas_test_js q, %rax, .Lctg_choice
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_ARRAY, %rax
-    jne .Lp_chat_tools_to_gem_invalid
+    p_require_kind ARRAY, .Lp_chat_tools_to_gem_invalid
     INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     OUT ",\"tools\":[{\"functionDeclarations\":["
@@ -225,9 +220,7 @@ p_chat_tools_to_gem:
     movq %rax, %rbx
     gas_test_js q, %rax, .Lctg_tool_end
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_OBJECT, %rax
-    jne .Lp_chat_tools_to_gem_invalid
+    p_require_kind OBJECT, .Lp_chat_tools_to_gem_invalid
     OUT ",\"parametersJsonSchema\":"
     movq %rbx, %rdi
     call p_raw
@@ -280,9 +273,7 @@ p_gem_tools_to_chat:
     movq %rax, %r12
     gas_test_js q, %rax, .Lgtc_choice
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_ARRAY, %rax
-    jne .Lp_gem_tools_to_chat_invalid
+    p_require_kind ARRAY, .Lp_gem_tools_to_chat_invalid
     INIT_ITEMS %r12, 0(%rsp)
     xorq %r14, %r14
     OUT ",\"tools\":["
@@ -292,8 +283,7 @@ p_gem_tools_to_chat:
     CHECK %r12,.Lg_tool_keys,.Lp_gem_tools_to_chat_unsupported
     GET %r12,g_declarations
     TAKE_KIND %r13
-    cmpq $J_ARRAY, %rax
-    jne .Lp_gem_tools_to_chat_invalid
+    p_expect_kind ARRAY, .Lp_gem_tools_to_chat_invalid
     INIT_ITEMS %r13, %r15
 .Lgtc_decl_loop:
     cmpq %r15, %r13
@@ -320,8 +310,7 @@ p_gem_tools_to_chat:
     testq %rbx, %rbx
     jns .Lp_gem_tools_to_chat_invalid
     TAKE_KIND %rbx
-    cmpq $J_OBJECT, %rax
-    jne .Lp_gem_tools_to_chat_invalid
+    p_expect_kind OBJECT, .Lp_gem_tools_to_chat_invalid
     OUT ",\"parameters\":"
     movq %rbx, %rdi
     call p_raw
@@ -410,8 +399,7 @@ p_g_schema_walk:
     call p_kind
     cmpq $J_ARRAY, %rax
     je .Lgsw_array
-    cmpq $J_OBJECT, %rax
-    jne .Lp_g_schema_walk_invalid
+    p_expect_kind OBJECT, .Lp_g_schema_walk_invalid
     gas_test_jnz q, %rbp, .Lgsw_object
     CHECK %r12,.Lg_schema_keys,.Lp_g_schema_walk_unsupported
 .Lgsw_object:
@@ -546,8 +534,7 @@ p_chat_gem_inner:
     gas_je_any q, %rax, .Lcgi_return_count, $J_NULL, $-1
     cmpq $J_STRING, %rax
     je .Lcgi_string
-    cmpq $J_ARRAY, %rax
-    jne .Lp_chat_gem_inner_invalid
+    p_expect_kind ARRAY, .Lp_chat_gem_inner_invalid
     INIT_ITEMS %r12, %r13
 .Lcgi_loop:
     cmpq %r13, %r12
@@ -873,9 +860,7 @@ p_gem_part_type:
     GET %r12,g_signature
     gas_test_js q, %rax, .Lgpt_return
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_STRING, %rax
-    jne .Lp_gem_part_type_invalid
+    p_require_kind STRING, .Lp_gem_part_type_invalid
 .Lgpt_return:
     movq %r14, %rax
 
@@ -901,8 +886,7 @@ p_gem_content:
     CHECK %r12,.Lgem_content_keys,.Lp_gem_content_unsupported
     GET %r12,parts
     TAKE_KIND %r12
-    cmpq $J_ARRAY, %rax
-    jne .Lp_gem_content_invalid
+    p_expect_kind ARRAY, .Lp_gem_content_invalid
     INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     xorq %r15, %r15
@@ -972,8 +956,7 @@ p_gem_join:
     CHECK %r12,.Lgem_content_keys,.Lp_gem_join_unsupported
     GET %r12,parts
     TAKE_KIND %r12
-    cmpq $J_ARRAY, %rax
-    jne .Lp_gem_join_invalid
+    p_expect_kind ARRAY, .Lp_gem_join_invalid
     INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     xorq %r15, %r15
@@ -1103,8 +1086,7 @@ p_gem_calls:
 
     GET %rdi,parts
     TAKE_KIND %r12
-    cmpq $J_ARRAY, %rax
-    jne .Lp_gem_calls_invalid
+    p_expect_kind ARRAY, .Lp_gem_calls_invalid
     movq %rax, %rdi
     INIT_ITEMS %r12, %r13
     xorq %r14, %r14
@@ -1123,9 +1105,7 @@ p_gem_calls:
     movq %rax, 0(%rbx)
     gas_test_js q, %rax, .Lgncall_name
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_STRING, %rax
-    jne .Lp_gem_calls_invalid
+    p_require_kind STRING, .Lp_gem_calls_invalid
     xorq %rbp, %rbp
 .Lgncall_unique:
     cmpq p_g_count(%rip), %rbp
@@ -1145,9 +1125,7 @@ p_gem_calls:
     GET %r15,name
     movq %rax, 8(%rbx)
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_STRING, %rax
-    jne .Lp_gem_calls_invalid
+    p_require_kind STRING, .Lp_gem_calls_invalid
     movq p_g_count(%rip), %rax
     movq %rax, 16(%rbx)
     movq $0, 24(%rbx)
@@ -1169,9 +1147,7 @@ p_gem_calls:
     movq %rax, %rbp
     gas_test_js q, %rax, .Lgncall_empty_args
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_OBJECT, %rax
-    jne .Lp_gem_calls_invalid
+    p_require_kind OBJECT, .Lp_gem_calls_invalid
     movq %rbp, %rdi
     call p_quoted_raw
     jmp .Lgncall_fn_end
@@ -1230,15 +1206,12 @@ p_g_find_result:
     movq %rdi, %r12
     GET %r12,name
     TAKE_KIND %r13
-    cmpq $J_STRING, %rax
-    jne .Lp_g_find_result_invalid
+    p_expect_kind STRING, .Lp_g_find_result_invalid
     GET %r12,id
     movq %rax, %r14
     gas_test_js q, %rax, .Lgfr_begin
     movq %rax, %rdi
-    call p_kind
-    cmpq $J_STRING, %rax
-    jne .Lp_g_find_result_invalid
+    p_require_kind STRING, .Lp_g_find_result_invalid
 .Lgfr_begin:
     xorq %rbp, %rbp
     xorq %r15, %r15
@@ -1301,8 +1274,7 @@ p_gem_results:
 .Lgres_parts:
     GET %r12,parts
     TAKE_KIND %r12
-    cmpq $J_ARRAY, %rax
-    jne .Lp_gem_results_invalid
+    p_expect_kind ARRAY, .Lp_gem_results_invalid
     INIT_ITEMS %r12, %r13
 .Lgres_loop:
     cmpq %r13, %r12
@@ -1327,8 +1299,7 @@ p_gem_results:
     OUT ",\"content\":"
     GET %r15,response
     TAKE_KIND %rbx
-    cmpq $J_OBJECT, %rax
-    jne .Lp_gem_results_invalid
+    p_expect_kind OBJECT, .Lp_gem_results_invalid
     movq %rbx, %rdi
     call p_quoted_raw
     movq %r12, %rdi
@@ -1369,12 +1340,10 @@ p_g_add_chat_call:
     CHECK %rbx,.Lchat_fn_keys,.Lp_g_add_chat_call_unsupported
     GET %rbx,name
     TAKE_KIND %r14
-    cmpq $J_STRING, %rax
-    jne .Lp_g_add_chat_call_invalid
+    p_expect_kind STRING, .Lp_g_add_chat_call_invalid
     GET %r12,id
     TAKE_KIND %r13
-    cmpq $J_STRING, %rax
-    jne .Lp_g_add_chat_call_invalid
+    p_expect_kind STRING, .Lp_g_add_chat_call_invalid
     xorq %r15, %r15
     movq %r12, %rdi
     call p_g_extra
@@ -1389,8 +1358,7 @@ p_g_add_chat_call:
     call p_kind
     cmpq $J_FALSE, %rax
     je .Lgacc_map
-    cmpq $J_TRUE, %rax
-    jne .Lp_g_add_chat_call_invalid
+    p_expect_kind TRUE, .Lp_g_add_chat_call_invalid
     movq $1, %r15
 .Lgacc_map:
     cmpq $128, p_g_count(%rip)
@@ -1434,9 +1402,7 @@ p_chat_gem_calls:
 
     gas_save_args r12, r14
     gas_test_js q, %rdi, .Lcgc_count
-    call p_kind
-    cmpq $J_ARRAY, %rax
-    jne .Lp_chat_gem_calls_invalid
+    p_require_kind ARRAY, .Lp_chat_gem_calls_invalid
     INIT_ITEMS %r12, %r13
 .Lcgc_loop:
     cmpq %r13, %r12
@@ -1500,8 +1466,7 @@ p_chat_gem_result:
     jns .Lp_chat_gem_result_unsupported
     GET %r12,tool_call_id
     TAKE_KIND %r13
-    cmpq $J_STRING, %rax
-    jne .Lp_chat_gem_result_invalid
+    p_expect_kind STRING, .Lp_chat_gem_result_invalid
     movq %r12, %rdi
     call p_g_extra
     movq %rax, 0(%rsp)
@@ -1593,9 +1558,7 @@ p_g_replay_parts:
     movq %rax, %r15
     movq %r12, 0(%rsp)
     movq %r12, %rdi
-    call p_kind
-    cmpq $J_ARRAY, %rax
-    jne .Lp_g_replay_parts_invalid
+    p_require_kind ARRAY, .Lp_g_replay_parts_invalid
     INIT_ITEMS %r12, %r13
     xorq %r14, %r14
     xorq %rbp, %rbp
@@ -1747,9 +1710,7 @@ p_g_schema_bound:
     jmp .Lgsb_loop
 .Lgsb_check:
     movq %r13, %rdi
-    call p_kind
-    cmpq $J_NUMBER, %rax
-    jne .Lp_g_schema_bound_unsupported
+    p_require_kind NUMBER, .Lp_g_schema_bound_unsupported
     cmpq $6, %r14
     jae .Lgsb_ok
     gas_index_addr p_tokens, $5, %r13, %rsi
@@ -1780,8 +1741,7 @@ p_g_result_text:
     call p_kind
     cmpq $J_STRING, %rax
     je .Lgrt_string
-    cmpq $J_ARRAY, %rax
-    jne .Lp_g_result_text_unsupported
+    p_expect_kind ARRAY, .Lp_g_result_text_unsupported
     INIT_ITEMS %r12, %r13
     xorq %r14, %r14
 .Lgrt_loop:
