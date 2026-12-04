@@ -1,3 +1,4 @@
+.include "asmr-reuse/gas-macros/gas_ascii_len.inc"
 .include "asmr-reuse/gas-macros/gas_je_cases.inc"
 .include "asmr-reuse/gas-macros/gas_call_addr.inc"
 .include "asmr-reuse/gas-macros/gas_index_addr.inc"
@@ -1286,8 +1287,7 @@ path_gemini_v1_prefix: .asciz "/v1/models/"
 gemini_generate: .asciz ":generateContent"
 gemini_stream: .asciz ":streamGenerateContent"
 gemini_stream_sse: .asciz ":streamGenerateContent?alt=sse"
-gemini_body_prefix: .ascii "{\"model\":"
-.equ gemini_body_prefix_len,.-gemini_body_prefix
+gas_ascii_len gemini_body_prefix, "{\"model\":"
 method_get: .asciz "GET"
 method_post: .asciz "POST"
 type_json: .asciz "application/json"
@@ -1324,10 +1324,8 @@ settlement_fields:
 .irp name, revoke, credit, permissions, models
 operation_\name: .asciz "\name"
 .endr
-health_body: .ascii "{\"status\":\"ok\",\"name\":\"aigate\",\"version\":\"0.1.0\"}"
-.equ health_body_len,.-health_body
-ok_body: .ascii "{\"ok\":true}"
-.equ ok_body_len,.-ok_body
+gas_ascii_len health_body, "{\"status\":\"ok\",\"name\":\"aigate\",\"version\":\"0.1.0\"}"
+gas_ascii_len ok_body, "{\"ok\":true}"
 err_badrequest: .asciz "{\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Invalid or ambiguous request\"}}"
 err_unauthorized: .asciz "{\"error\":{\"type\":\"authentication_error\",\"message\":\"Invalid, revoked or expired gateway key\"}}"
 err_no_credit: .asciz "{\"error\":{\"type\":\"insufficient_quota\",\"message\":\"Gateway key balance is exhausted\"}}"
@@ -1340,10 +1338,8 @@ err_ratelimit: .asciz "{\"error\":{\"type\":\"rate_limit_error\",\"message\":\"G
 err_unsupported: .asciz "{\"error\":{\"type\":\"unsupported_conversion\",\"message\":\"This protocol conversion cannot preserve the requested features; use a matching native upstream\"}}"
 err_upstream: .asciz "{\"error\":{\"type\":\"upstream_error\",\"message\":\"Upstream connection or response failed\"}}"
 err_storage: .asciz "{\"error\":{\"type\":\"accounting_unavailable\",\"message\":\"The durable key or accounting store is unavailable\"}}"
-models_prefix: .ascii "{\"object\":\"list\",\"data\":["
-.equ models_prefix_len,.-models_prefix
-model_prefix: .ascii "{\"object\":\"model\",\"owned_by\":\"aigate\",\"id\":"
-.equ model_prefix_len,.-model_prefix
+gas_ascii_len models_prefix, "{\"object\":\"list\",\"data\":["
+gas_ascii_len model_prefix, "{\"object\":\"model\",\"owned_by\":\"aigate\",\"id\":"
 billing_error_log: .ascii "aigate: durable billing failed after upstream execution; reconcile journal and upstream usage before continuing\n"
 .equ billing_error_log_len,.-billing_error_log
 .section .bss
