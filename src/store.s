@@ -52,6 +52,28 @@ st_err: .skip 8
 st_totals: .skip K_SIZE
 .text
 
+# Transfer the remaining bytes of st_record starting at %rbx.
+.macro st_record_io write=0
+    .if \write
+        movq $1, %rax
+    .else
+        xorl %eax, %eax
+    .endif
+    movq st_fd(%rip), %rdi
+    leaq st_record(%rip), %rsi
+    addq %rbx, %rsi
+    movq $256, %rdx
+    subq %rbx, %rdx
+    syscall
+.endm
+
+.macro st_record_digest destination
+    leaq st_record(%rip), %rdi
+    movq $224, %rsi
+    leaq \destination(%rip), %rdx
+    call sha256_hash
+.endm
+
 # rdi=state directory. A state directory is private to its owner.
 .globl store_init
 store_init:
@@ -107,7 +129,7 @@ st_begin:
     movq %rdi, %r12
 .Lsb_mutex:
     movl $1, %eax
-    xchgq %rax, st_busy(%rip)
+    xchgq %rax, st_busy(%rip) # asff: allow (atomic acquisition of the journal mutex)
     testq %rax, %rax
     jz .Lsb_locked
     movq $24, %rax
@@ -159,21 +181,13 @@ st_begin:
     movq $(ST_MAX*K_SIZE/8), %rcx
     xorq %rax, %rax
     rep stosq
-    movq %rax, st_count(%rip)
-    movq %rax, st_seq(%rip)
-    movq %rax, st_bytes(%rip)
-    movq %rax, st_log_count(%rip)
-    movq %rax, st_log_next(%rip)
+    .irp counter, count, seq, bytes, log_count, log_next
+        movq %rax, st_\counter(%rip)
+    .endr
 .Lsb_next:
     xorq %rbx, %rbx
 .Lsb_read:
-    movq $0, %rax
-    movq st_fd(%rip), %rdi
-    leaq st_record(%rip), %rsi
-    addq %rbx, %rsi
-    movq $256, %rdx
-    subq %rbx, %rdx
-    syscall
+    st_record_io
     cmpq $-4, %rax
     je .Lsb_read
     testq %rax, %rax
@@ -189,10 +203,7 @@ st_begin:
     incq %rax
     cmpq st_record+R_SEQ(%rip), %rax
     jne .Lsb_corrupt
-    leaq st_record(%rip), %rdi
-    movq $224, %rsi
-    leaq st_digest(%rip), %rdx
-    call sha256_hash
+    st_record_digest st_digest
     leaq st_digest(%rip), %rdi
     leaq st_record+224(%rip), %rsi
     call st_equal32
@@ -498,10 +509,7 @@ st_sync:
 
 st_append:
     pushq %rbx
-    leaq st_record(%rip), %rdi
-    movq $224, %rsi
-    leaq st_record+224(%rip), %rdx
-    call sha256_hash
+    st_record_digest st_record+224
     movq $8, %rax
     movq st_fd(%rip), %rdi
     xorq %rsi, %rsi
@@ -511,13 +519,7 @@ st_append:
     js .Lap_done
     xorq %rbx, %rbx
 .Lap_write:
-    movq $1, %rax
-    movq st_fd(%rip), %rdi
-    leaq st_record(%rip), %rsi
-    addq %rbx, %rsi
-    movq $256, %rdx
-    subq %rbx, %rdx
-    syscall
+    st_record_io 1
     cmpq $-4, %rax
     je .Lap_write
     testq %rax, %rax
