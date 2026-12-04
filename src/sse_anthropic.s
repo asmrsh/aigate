@@ -1,5 +1,4 @@
-.include "gas-macros/stack.inc"
-.include "gas-macros/branch.inc"
+.include "include/asm.inc"
 .include "include/aigate.inc"
 
 # Stateful Anthropic Messages SSE -> OpenAI Chat Completion chunks.

@@ -1,5 +1,4 @@
-.include "gas-macros/stack.inc"
-.include "gas-macros/branch.inc"
+.include "include/asm.inc"
 .include "include/config.inc"
 .section .text
 .globl config_load

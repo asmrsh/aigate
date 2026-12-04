@@ -1,5 +1,4 @@
-.include "gas-macros/stack.inc"
-.include "gas-macros/branch.inc"
+.include "include/asm.inc"
 .include "include/aigate.inc"
 
 # The dispatcher serializes calls within a process. Buffers belong to that

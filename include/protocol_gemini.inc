@@ -1,6 +1,5 @@
 .ifndef AIGATE_PROTOCOL_GEMINI_INC
 .set AIGATE_PROTOCOL_GEMINI_INC, 1
-.include "gas-macros/branch.inc"
 # Gemini conversion helpers. Included after the shared builders in protocol.s.
 # All symbols remain private to the same assembly translation unit.
 .section .text

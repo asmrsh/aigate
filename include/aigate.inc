@@ -1,6 +1,6 @@
 .ifndef AIGATE_INC
 .equ AIGATE_INC, 1
-.include "gas-macros/equ.inc"
+.include "include/asm.inc"
 
 # JSON token: kind, raw start, raw end, next token after this subtree.
 gas_equ JT_, "SIZE, 32", "KIND, 0", "START, 8", "END, 16", "NEXT, 24"

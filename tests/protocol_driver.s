@@ -1,4 +1,4 @@
-.include "gas-macros/branch.inc"
+.include "include/asm.inc"
 .include "aigate.inc"
 .section .bss
 .balign 16

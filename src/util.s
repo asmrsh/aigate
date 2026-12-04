@@ -1,4 +1,4 @@
-.include "gas-macros/stack.inc"
+.include "include/asm.inc"
 .section .text
 .globl a_strlen
 .type a_strlen,@function

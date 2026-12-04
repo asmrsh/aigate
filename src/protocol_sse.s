@@ -1,4 +1,4 @@
-.include "gas-macros/stack.inc"
+.include "include/asm.inc"
 .include "include/aigate.inc"
 
 .equ SC_TOOL_SIZE, 1072

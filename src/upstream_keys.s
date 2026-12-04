@@ -1,7 +1,7 @@
 # Immutable provider-key pools are populated during configuration, before fork.
 # Only credential pointers are retained; the owner keeps their strings alive.
 # Round-robin cursors are process-local. Session routing never inspects auth.
-.include "gas-macros/stack.inc"
+.include "include/asm.inc"
 .equ UK_UPSTREAMS, 32
 .equ UK_KEYS, 16
 .equ UK_KEY_MAX, 8192

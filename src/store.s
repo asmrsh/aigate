@@ -1,9 +1,7 @@
 # Persistent API keys and integer billing; Linux x86_64, SysV ABI, zero libc.
 # Journal v1: fixed 256-byte records; SHA-256 covers the first 224 bytes.
 # Locking uses a fresh open file description per transaction, including after fork.
-.include "gas-macros/stack.inc"
-.include "gas-macros/branch.inc"
-.include "gas-macros/equ.inc"
+.include "include/asm.inc"
 .include "include/aigate.inc"
 .extern sha256_hash
 .hidden sha256_hash

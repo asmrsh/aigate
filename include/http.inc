@@ -1,6 +1,6 @@
 .ifndef AIGATE_HTTP_INC
 .equ AIGATE_HTTP_INC, 1
-.include "gas-macros/equ.inc"
+.include "include/asm.inc"
 gas_equ RQ_, "METHOD, 0", "PATH, 8", "BODY, 16", "BODY_LEN, 24", "AUTH, 32", "AUTH_LEN, 40"
 gas_equ RQ_, "CONTENT_TYPE, 48", "HEADERS, 56", "HEADERS_COUNT, 64", "SOURCE, 72", "TARGET, 80"
 gas_equ RQ_, "STREAM, 88", "CLIENT, 96", "FORWARD_PATH, 104", "CONVERT, 112", "STATUS, 120"

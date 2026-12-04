@@ -1,4 +1,4 @@
-.include "gas-macros/stack.inc"
+.include "include/asm.inc"
 .include "include/aigate.inc"
 
 # Ensure final usage is requested for native OpenAI Chat streaming. The caller

@@ -1,4 +1,4 @@
-.include "gas-macros/stack.inc"
+.include "include/asm.inc"
 .include "include/aigate.inc"
 .include "include/http.inc"
 .section .text
