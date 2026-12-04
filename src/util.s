@@ -1,38 +1,26 @@
 .include "include/asm.inc"
 .section .text
+# Keep the gateway's argument registers intact across shared string helpers.
+.macro a_mem_call target
+    gas_push rdi, rsi
+    subq $8, %rsp
+    call \target
+    addq $8, %rsp
+    gas_pop rsi, rdi
+.endm
+
 .globl a_strlen
 .type a_strlen,@function
 # in: rdi | clobber: rax | ret: rax
 a_strlen:
-    xorl %eax, %eax
-.Lstrlen_loop:
-    cmpb $0, (%rdi,%rax)
-    je .Lstrlen_done
-    incq %rax
-    jmp .Lstrlen_loop
-.Lstrlen_done:
-    ret
+    jmp mem_strlen
 .size a_strlen,.-a_strlen
 
 .globl a_equal
 .type a_equal,@function
 # in: rdi, rsi | clobber: rax, rcx, rdx | ret: rax
 a_equal:
-    xorl %ecx, %ecx
-.Lequal_loop:
-    movzbl (%rdi,%rcx), %eax
-    movzbl (%rsi,%rcx), %edx
-    cmpb %dl, %al
-    jne .Lequal_no
-    testb %al, %al
-    je .Lequal_yes
-    incq %rcx
-    jmp .Lequal_loop
-.Lequal_yes:
-    movl $1, %eax
-    ret
-.Lequal_no:
-    xorl %eax, %eax
+    a_mem_call mem_streq
     ret
 .size a_equal,.-a_equal
 
@@ -62,6 +50,12 @@ a_iequal:
     je .Lequal_yes
     incq %rcx
     jmp .Liequal_loop
+.Lequal_yes:
+    movl $1, %eax
+    ret
+.Lequal_no:
+    xorl %eax, %eax
+    ret
 .size a_iequal,.-a_iequal
 
 .globl a_prefix
@@ -153,29 +147,7 @@ a_u64:
 .type a_utoa,@function
 # in: rdi value, rsi out>=21 bytes | ret: rax length
 a_utoa:
-    subq $40, %rsp
-    movq %rdi, %rax
-    xorl %ecx, %ecx
-    movl $10, %r8d
-.Lutoa_digits:
-    xorl %edx, %edx
-    divq %r8
-    addb $48, %dl
-    movb %dl, (%rsp,%rcx)
-    incq %rcx
-    testq %rax, %rax
-    jne .Lutoa_digits
-    movq %rcx, %rax
-    xorl %edx, %edx
-.Lutoa_copy:
-    decq %rcx
-    movb (%rsp,%rcx), %r8b
-    movb %r8b, (%rsi,%rdx)
-    incq %rdx
-    testq %rcx, %rcx
-    jne .Lutoa_copy
-    movb $0, (%rsi,%rdx)
-    addq $40, %rsp
+    a_mem_call mem_u64_to_dec
     ret
 .size a_utoa,.-a_utoa
 

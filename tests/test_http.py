@@ -94,7 +94,8 @@ class HttpAssembly(unittest.TestCase):
                             '-o', str(obj), str(source)], check=True)
             objects.append(str(obj))
         library = directory / 'http.so'
-        subprocess.run(['ld', '-shared', '-Bsymbolic', '-o', str(library), *objects], check=True)
+        archive = ROOT / '.asmr/lib/libasmr-reuse.a'
+        subprocess.run(['ld', '-shared', '-Bsymbolic', '-o', str(library), *objects, archive], check=True)
         cls.lib = ctypes.CDLL(str(library))
         p = ctypes.c_void_p
         q = ctypes.c_uint64
