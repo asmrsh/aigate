@@ -1,3 +1,4 @@
+.include "asmr-reuse/gas-macros/gas_je_cases.inc"
 .include "asmr-reuse/gas-macros/gas_call_addr.inc"
 .include "asmr-reuse/gas-macros/gas_clear_qwords.inc"
 .include "asmr-reuse/gas-macros/gas_index_addr.inc"
@@ -199,10 +200,7 @@ h_split_line:
     jae .Hsplit_bad
     movzbl (%rax), %ecx
     gas_test_jz b, %cl, .Hsplit_bad
-    cmpb $13, %cl
-    je .Hsplit_cr
-    cmpb $10, %cl
-    je .Hsplit_bad
+    gas_je_cases b, %cl, $13, .Hsplit_cr, $10, .Hsplit_bad
     incq %rax
     jmp .Hsplit_loop
 .Hsplit_cr:
@@ -463,10 +461,7 @@ h_read_line:
     jae .Hline_bad
     call h_byte
     gas_test_js q, %rax, .Hline_bad
-    cmpb $13, %al
-    je .Hline_cr
-    cmpb $10, %al
-    je .Hline_bad
+    gas_je_cases b, %al, $13, .Hline_cr, $10, .Hline_bad
     gas_test_jz b, %al, .Hline_bad
     movb %al, (%r12,%rbx)
     incq %rbx
@@ -1028,10 +1023,7 @@ h_build_request:
     gas_test_jz q, %r14, .Hbuild_auth_done
     cmpb $0, (%r14)
     je .Hbuild_auth_done
-    cmpq $PROTO_ANTHROPIC, UP_PROTO(%r13)
-    je .Hbuild_anthropic_auth
-    cmpq $PROTO_GEMINI, UP_PROTO(%r13)
-    je .Hbuild_google_auth
+    gas_je_cases q, UP_PROTO(%r13), $PROTO_ANTHROPIC, .Hbuild_anthropic_auth, $PROTO_GEMINI, .Hbuild_google_auth
     HAPP h_authorization_header, .Hbuild_bad
     jmp .Hbuild_key
 .Hbuild_anthropic_auth:
@@ -1263,10 +1255,7 @@ h_sse_account_event:
     cmpq $PROTO_ANTHROPIC, %rbx
     je .Hsse_account_ant
     movq $0, h_sse_final_usage(%rip)
-    cmpq $PROTO_RESPONSES, %rbx
-    je .Hsse_account_responses
-    cmpq $PROTO_GEMINI, %rbx
-    je .Hsse_account_gemini
+    gas_je_cases q, %rbx, $PROTO_RESPONSES, .Hsse_account_responses, $PROTO_GEMINI, .Hsse_account_gemini
     # Chat's last JSON event before [DONE] must contain both total counters.
     cmpq $1, %r14
     jne .Hsse_account_return
@@ -1639,10 +1628,7 @@ h_observe:
     jae .Hobserve_ok
     movzbl (%r12,%rbx), %eax
     incq %rbx
-    cmpb $10, %al
-    je .Hobserve_sse_lf
-    cmpb $13, %al
-    je .Hobserve_sse_cr
+    gas_je_cases b, %al, $10, .Hobserve_sse_lf, $13, .Hobserve_sse_cr
     movq $0, h_sse_after_cr(%rip)
     movq h_sse_line_len(%rip), %rcx
     cmpq $H_CAPTURE_MAX, %rcx

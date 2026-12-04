@@ -1,3 +1,4 @@
+.include "asmr-reuse/gas-macros/gas_je_cases.inc"
 .include "asmr-reuse/gas-macros/gas_call_addr.inc"
 .include "asmr-reuse/gas-macros/gas_index_addr.inc"
 .include "asmr-reuse/gas-macros/gas_test_js.inc"
@@ -51,12 +52,7 @@ gateway_handle:
 .Lroute_identify:
     call store_identify
 .Lroute_authenticated:
-    cmpq $-13, %rax
-    je .Lroute_unauthorized
-    cmpq $-122, %rax
-    je .Lroute_no_credit
-    cmpq $-11, %rax
-    je .Lroute_ratelimit
+    gas_je_cases q, %rax, $-13, .Lroute_unauthorized, $-122, .Lroute_no_credit, $-11, .Lroute_ratelimit
     gas_test_js q, %rax, .Lroute_storage
     movq %rax, route_ac+AC_KEY_ID(%rip)
     leaq route_ac+AC_REQUEST_ID(%rip), %rdi
@@ -320,14 +316,8 @@ gateway_handle:
     movq %rax, route_out_body(%rip)
     movq $1, RQ_CONVERT(%rbx)
     movq RQ_TARGET(%rbx), %rax
-    cmpq $PROTO_OPENAI, %rax
-    je .Lroute_target_openai
-    cmpq $PROTO_ANTHROPIC, %rax
-    je .Lroute_target_anthropic
-    cmpq $PROTO_RESPONSES, %rax
-    je .Lroute_target_responses
-    cmpq $PROTO_GEMINI, %rax
-    je .Lroute_target_gemini
+    gas_je_cases q, %rax, $PROTO_OPENAI, .Lroute_target_openai, $PROTO_ANTHROPIC, .Lroute_target_anthropic
+    gas_je_cases q, %rax, $PROTO_RESPONSES, .Lroute_target_responses, $PROTO_GEMINI, .Lroute_target_gemini
     jmp .Lroute_unsupported
 .Lroute_target_openai:
     leaq path_chat(%rip), %rax
@@ -625,10 +615,7 @@ gateway_handle:
     movl $200, %esi
     jmp .Lroute_reply
 .Lroute_admin_mutation_error:
-    cmpq $-2, %rax
-    je .Lroute_notfound
-    cmpq $-13, %rax
-    je .Lroute_forbidden
+    gas_je_cases q, %rax, $-2, .Lroute_notfound, $-13, .Lroute_forbidden
     gas_je_any q, %rax, .Lroute_badrequest, $-22, $-75
     cmpq $-17, %rax
     je .Lroute_conflict

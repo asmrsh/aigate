@@ -1,3 +1,4 @@
+.include "asmr-reuse/gas-macros/gas_je_cases.inc"
 .include "asmr-reuse/gas-macros/gas_clear_qwords.inc"
 .include "asmr-reuse/gas-macros/gas_index_addr.inc"
 .include "include/protocol_ops.inc"
@@ -193,10 +194,7 @@ usage_extract:
     je .Lusage_none
     cmpq $J_OBJECT, %rax
     jne .Lusage_invalid
-    cmpq $PROTO_GEMINI, %rbp
-    je .Lusage_gemini
-    cmpq $PROTO_ANTHROPIC, %rbp
-    je .Lusage_anthropic
+    gas_je_cases q, %rbp, $PROTO_GEMINI, .Lusage_gemini, $PROTO_ANTHROPIC, .Lusage_anthropic
     cmpq $PROTO_RESPONSES, %rbp
     je .Lusage_responses
     GET_NUMBER %r15, prompt
@@ -658,18 +656,12 @@ p_convert:
 p_from_source:
     cmpq $0, p_mode(%rip)
     jne .Lfrom_response
-    cmpq $PROTO_ANTHROPIC, p_source(%rip)
-    je p_ant_request
-    cmpq $PROTO_RESPONSES, p_source(%rip)
-    je p_res_request
+    gas_je_cases q, p_source(%rip), $PROTO_ANTHROPIC, p_ant_request, $PROTO_RESPONSES, p_res_request
     cmpq $PROTO_GEMINI, p_source(%rip)
     je p_gem_request
     jmp p_unsupported
 .Lfrom_response:
-    cmpq $PROTO_ANTHROPIC, p_source(%rip)
-    je p_ant_response
-    cmpq $PROTO_RESPONSES, p_source(%rip)
-    je p_res_response
+    gas_je_cases q, p_source(%rip), $PROTO_ANTHROPIC, p_ant_response, $PROTO_RESPONSES, p_res_response
     cmpq $PROTO_GEMINI, p_source(%rip)
     je p_gem_response
     jmp p_unsupported
@@ -679,18 +671,12 @@ p_from_source:
 p_to_target:
     cmpq $0, p_mode(%rip)
     jne .Lto_response
-    cmpq $PROTO_ANTHROPIC, p_target(%rip)
-    je p_chat_ant_request
-    cmpq $PROTO_RESPONSES, p_target(%rip)
-    je p_chat_res_request
+    gas_je_cases q, p_target(%rip), $PROTO_ANTHROPIC, p_chat_ant_request, $PROTO_RESPONSES, p_chat_res_request
     cmpq $PROTO_GEMINI, p_target(%rip)
     je p_chat_gem_request
     jmp p_unsupported
 .Lto_response:
-    cmpq $PROTO_ANTHROPIC, p_target(%rip)
-    je p_chat_ant_response
-    cmpq $PROTO_RESPONSES, p_target(%rip)
-    je p_chat_res_response
+    gas_je_cases q, p_target(%rip), $PROTO_ANTHROPIC, p_chat_ant_response, $PROTO_RESPONSES, p_chat_res_response
     cmpq $PROTO_GEMINI, p_target(%rip)
     je p_chat_gem_response
     jmp p_unsupported
@@ -846,10 +832,7 @@ p_content_inner:
 .type p_text_prefix,@function
 p_text_prefix:
     subq $8, %rsp
-    cmpq $PROTO_RESPONSES, %rbp
-    je .Lprefix_res
-    cmpq $PROTO_GEMINI, %rbp
-    je .Lprefix_gem
+    gas_je_cases q, %rbp, $PROTO_RESPONSES, .Lprefix_res, $PROTO_GEMINI, .Lprefix_gem
     OUT "{\"type\":\"text\",\"text\":"
     jmp .Lprefix_done
 .Lprefix_res:
@@ -1213,10 +1196,7 @@ p_tool_definitions:
     OUT ","
 .Ldefs_item:
     movq %r12, %r15
-    cmpq $PROTO_ANTHROPIC, p_source(%rip)
-    je .Ldefs_from_ant
-    cmpq $PROTO_RESPONSES, p_source(%rip)
-    je .Ldefs_from_res
+    gas_je_cases q, p_source(%rip), $PROTO_ANTHROPIC, .Ldefs_from_ant, $PROTO_RESPONSES, .Ldefs_from_res
     CHECK %r12,.Lchat_tool_keys,.Ldefs_unsupported
     GET %r12,type
     EQ %rax,.Lstr_function
@@ -1267,10 +1247,7 @@ p_tool_definitions:
     TAKE_KIND %rbx
     cmpq $J_OBJECT, %rax
     jne .Ldefs_invalid
-    cmpq $PROTO_OPENAI, %rbp
-    je .Ldefs_chat_schema
-    cmpq $PROTO_RESPONSES, %rbp
-    je .Ldefs_res_schema
+    gas_je_cases q, %rbp, $PROTO_OPENAI, .Ldefs_chat_schema, $PROTO_RESPONSES, .Ldefs_res_schema
     jmp .Ldefs_ant_schema
 .Ldefs_chat_schema:
     OUT ",\"parameters\":"
@@ -1605,10 +1582,7 @@ p_join_text:
     movq %rdi, %r12
     xorq %r14, %r14
     call p_kind
-    cmpq $J_STRING, %rax
-    je .Ljoin_string
-    cmpq $J_NULL, %rax
-    je .Ljoin_encode
+    gas_je_cases q, %rax, $J_STRING, .Ljoin_string, $J_NULL, .Ljoin_encode
     cmpq $J_ARRAY, %rax
     jne .Ljoin_invalid
     INIT_ITEMS %r12, %r13
@@ -1723,10 +1697,7 @@ p_response_usage:
     jc .Lrusage_invalid
     addq AC_CACHE_WRITE(%r12), %r13
     jc .Lrusage_invalid
-    cmpq $PROTO_GEMINI, %rbp
-    je .Lrusage_gem
-    cmpq $PROTO_RESPONSES, %rbp
-    je .Lrusage_res
+    gas_je_cases q, %rbp, $PROTO_GEMINI, .Lrusage_gem, $PROTO_RESPONSES, .Lrusage_res
     OUT ",\"usage\":{\"prompt_tokens\":"
     movq %r13, %rdi
     call p_uint
@@ -1851,10 +1822,7 @@ p_response_header:
     jne .Lrheader_invalid
     movq %rbx, %rdi
     call p_raw
-    cmpq $PROTO_GEMINI, %rbp
-    je .Lrheader_done
-    cmpq $PROTO_RESPONSES, %rbp
-    je .Lrheader_res
+    gas_je_cases q, %rbp, $PROTO_GEMINI, .Lrheader_done, $PROTO_RESPONSES, .Lrheader_res
     cmpq $PROTO_ANTHROPIC, %rbp
     jne .Lrheader_chat
     OUT ",\"type\":\"message\",\"role\":\"assistant\""
