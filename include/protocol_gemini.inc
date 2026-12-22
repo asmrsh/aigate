@@ -274,7 +274,10 @@ p_gem_tools_to_chat:
     gas_test_js q, %rax, .Lgtc_choice
     movq %rax, %rdi
     p_require_kind ARRAY, .Lp_gem_tools_to_chat_invalid
-    INIT_ITEMS %r12, 0(%rsp)
+    movq %r12, %rdi
+    call p_next
+    movq %rax, 0(%rsp)
+    incq %r12
     xorq %r14, %r14
     OUT ",\"tools\":["
 .Lgtc_tool_loop:
