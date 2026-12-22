@@ -8,6 +8,16 @@ An AI gateway written in x86_64 GNU assembly: protocol adapters, API keys, and d
 
 HTTPS is an explicit deployment boundary. A separate TLS proxy handles certificate verification and encryption; `aigate` connects to its local HTTP listeners. The gateway itself handles authentication, routing, protocol conversion, streaming, usage extraction, and accounting.
 
+## Arch Linux (AUR)
+
+[`aigate-bin`](https://aur.archlinux.org/packages/aigate-bin) installs the published x86_64 release on Arch Linux:
+
+```sh
+yay -S aigate-bin
+# or
+paru -S aigate-bin
+```
+
 ## Build and run
 
 Requirements: Linux x86_64, GNU binutils, Python 3.11 or later, and [ASMR](https://github.com/asmrsh/asmr) 0.10 or later.
